@@ -7,36 +7,48 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace TwiStrap
 {
     public partial class MainWindow : Window
     {
-        private readonly string settingsPath =
-            Path.Combine(
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData),
-                "TwiStrapSigma",
-                "settings.json");
+        private readonly string appFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "TwiStrapSigma");
+
+        private string SettingsPath => Path.Combine(appFolder, "settings.json");
+        private string ProfilesFolder => Path.Combine(appFolder, "Profiles");
+        private string ModsFolder => Path.Combine(appFolder, "Mods");
 
         private Dictionary<string, string> settings = new();
+
+        private TextBlock? fastFlagsStatus;
+
+        private const string EmptyJson = "{}";
 
         public MainWindow()
         {
             InitializeComponent();
+
+            Directory.CreateDirectory(appFolder);
+            Directory.CreateDirectory(ProfilesFolder);
+            Directory.CreateDirectory(ModsFolder);
+
             LoadSettings();
             ShowHome();
         }
+
+        // SETTINGS
 
         private void LoadSettings()
         {
             try
             {
-                if (File.Exists(settingsPath))
+                if (File.Exists(SettingsPath))
                 {
-                    settings =
-                        JsonSerializer.Deserialize<Dictionary<string, string>>(
-                            File.ReadAllText(settingsPath)) ?? new();
+                    settings = JsonSerializer.Deserialize<Dictionary<string, string>>(
+                        File.ReadAllText(SettingsPath)) ?? new();
                 }
             }
             catch
@@ -47,23 +59,18 @@ namespace TwiStrap
 
         private void SaveSettings()
         {
-            try
-            {
-                Directory.CreateDirectory(
-                    Path.GetDirectoryName(settingsPath)!);
+            Directory.CreateDirectory(appFolder);
 
-                File.WriteAllText(
-                    settingsPath,
-                    JsonSerializer.Serialize(settings,
-                        new JsonSerializerOptions
-                        {
-                            WriteIndented = true
-                        }));
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Could not save settings: " + ex.Message);
-            }
+            File.WriteAllText(
+                SettingsPath,
+                JsonSerializer.Serialize(settings,
+                    new JsonSerializerOptions { WriteIndented = true }));
+        }
+
+        private string GetValue(string key, string fallback = "")
+        {
+            return settings.TryGetValue(key, out string? value)
+                ? value : fallback;
         }
 
         private void SetValue(string key, string value)
@@ -72,11 +79,7 @@ namespace TwiStrap
             SaveSettings();
         }
 
-        private string GetValue(string key, string fallback)
-        {
-            return settings.TryGetValue(key, out string? value)
-                ? value : fallback;
-        }
+        // UI HELPERS
 
         private StackPanel NewPage(string title, string description)
         {
@@ -98,17 +101,44 @@ namespace TwiStrap
                 Text = description,
                 FontSize = 13,
                 Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 0, 0, 22)
+                Margin = new Thickness(0, 0, 0, 20)
             });
 
-            var scroll = new ScrollViewer
+            PageContent.Children.Add(new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Content = root
+            });
+
+            return root;
+        }
+
+        private Border MakeCard()
+        {
+            return new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(24, 24, 24)),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(16),
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+        }
+
+        private Button MakeButton(string title, RoutedEventHandler action)
+        {
+            var button = new Button
+            {
+                Content = title,
+                Background = Brushes.White,
+                Foreground = Brushes.Black,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 8, 8),
+                Cursor = System.Windows.Input.Cursors.Hand
             };
 
-            PageContent.Children.Add(scroll);
-            return root;
+            button.Click += action;
+            return button;
         }
 
         private void AddToggle(
@@ -116,18 +146,10 @@ namespace TwiStrap
             string name,
             string description)
         {
-            var card = new Border
-            {
-                Background = new SolidColorBrush(
-                    Color.FromRgb(24, 24, 24)),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(16),
-                Margin = new Thickness(0, 0, 0, 9)
-            };
-
+            var card = MakeCard();
             var row = new Grid();
-            row.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(
                 new ColumnDefinition { Width = GridLength.Auto });
 
@@ -136,36 +158,34 @@ namespace TwiStrap
             text.Children.Add(new TextBlock
             {
                 Text = name,
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = Brushes.White
+                Foreground = Brushes.White,
+                FontWeight = FontWeights.SemiBold
             });
 
             text.Children.Add(new TextBlock
             {
                 Text = description,
-                FontSize = 11,
                 Foreground = Brushes.Gray,
+                FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 5, 10, 0)
+                Margin = new Thickness(0, 4, 8, 0)
             });
 
             var check = new CheckBox
             {
-                VerticalAlignment = VerticalAlignment.Center,
                 IsChecked = GetValue(name, "false") == "true",
-                Foreground = Brushes.White,
-                Margin = new Thickness(15, 0, 0, 0)
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Brushes.White
             };
 
             check.Checked += (_, _) => SetValue(name, "true");
             check.Unchecked += (_, _) => SetValue(name, "false");
 
-            Grid.SetColumn(text, 0);
             Grid.SetColumn(check, 1);
 
             row.Children.Add(text);
             row.Children.Add(check);
+
             card.Child = row;
             parent.Children.Add(card);
         }
@@ -177,18 +197,10 @@ namespace TwiStrap
             string[] options,
             string defaultValue)
         {
-            var card = new Border
-            {
-                Background = new SolidColorBrush(
-                    Color.FromRgb(24, 24, 24)),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(16),
-                Margin = new Thickness(0, 0, 0, 9)
-            };
-
+            var card = MakeCard();
             var row = new Grid();
-            row.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(
                 new ColumnDefinition { Width = new GridLength(190) });
 
@@ -206,18 +218,17 @@ namespace TwiStrap
                 Text = description,
                 Foreground = Brushes.Gray,
                 FontSize = 11,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 5, 10, 0)
+                TextWrapping = TextWrapping.Wrap
             });
 
             var combo = new ComboBox
             {
                 ItemsSource = options,
                 SelectedItem = GetValue(name, defaultValue),
-                VerticalAlignment = VerticalAlignment.Center,
-                Background = Brushes.Black,
+                Background = Brushes.White,
                 Foreground = Brushes.Black,
-                Padding = new Thickness(5)
+                Padding = new Thickness(5),
+                VerticalAlignment = VerticalAlignment.Center
             };
 
             combo.SelectionChanged += (_, _) =>
@@ -226,11 +237,11 @@ namespace TwiStrap
                     SetValue(name, value);
             };
 
-            Grid.SetColumn(text, 0);
             Grid.SetColumn(combo, 1);
 
             row.Children.Add(text);
             row.Children.Add(combo);
+
             card.Child = row;
             parent.Children.Add(card);
         }
@@ -241,20 +252,12 @@ namespace TwiStrap
             string description,
             string defaultValue)
         {
-            var card = new Border
-            {
-                Background = new SolidColorBrush(
-                    Color.FromRgb(24, 24, 24)),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(16),
-                Margin = new Thickness(0, 0, 0, 9)
-            };
-
+            var card = MakeCard();
             var row = new Grid();
+
+            row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(100) });
+                new ColumnDefinition { Width = new GridLength(110) });
 
             var text = new StackPanel();
 
@@ -289,69 +292,48 @@ namespace TwiStrap
                     input.Text = GetValue(name, defaultValue);
             };
 
-            Grid.SetColumn(text, 0);
             Grid.SetColumn(input, 1);
 
             row.Children.Add(text);
             row.Children.Add(input);
+
             card.Child = row;
             parent.Children.Add(card);
         }
 
+        // HOME
+
         private void ShowHome()
         {
             var root = NewPage(
-                "Welcome to TWI_STRAP SIGMA",
-                "Your custom Roblox launcher.");
+                "TWI_STRAP SIGMA",
+                "YOUR ROBLOX LAUNCHER");
 
-            var hero = new Border
-            {
-                Background = new SolidColorBrush(Color.FromRgb(28, 28, 28)),
-                CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(25),
-                Margin = new Thickness(0, 0, 0, 15)
-            };
+            var hero = MakeCard();
+            hero.Padding = new Thickness(25);
 
             var content = new StackPanel();
 
             content.Children.Add(new TextBlock
             {
-                Text = "TWI_STRAP SIGMA",
-                FontSize = 28,
+                Text = "TWI_STRAP",
+                FontSize = 34,
                 FontWeight = FontWeights.Bold,
                 Foreground = Brushes.White
             });
 
             content.Children.Add(new TextBlock
             {
-                Text = "A new way to customize your Roblox experience.",
+                Text = "Your Roblox. Your settings. Your experience.",
                 Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 8, 0, 18)
+                Margin = new Thickness(0, 8, 0, 20)
             });
 
-            var launch = new Button
-            {
-                Content = "LAUNCH ROBLOX",
-                Padding = new Thickness(20, 12, 20, 12),
-                Background = Brushes.White,
-                Foreground = Brushes.Black,
-                BorderThickness = new Thickness(0),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Cursor = System.Windows.Input.Cursors.Hand
-            };
+            content.Children.Add(
+                MakeButton("LAUNCH ROBLOX", Launch_Click));
 
-            launch.Click += Launch_Click;
-            content.Children.Add(launch);
             hero.Child = content;
             root.Children.Add(hero);
-
-            root.Children.Add(new TextBlock
-            {
-                Text = "Choose a section from the sidebar to configure your launcher.",
-                Foreground = Brushes.LightGray,
-                FontSize = 14,
-                Margin = new Thickness(5, 10, 0, 0)
-            });
         }
 
         private void Home_Click(object sender, RoutedEventArgs e)
@@ -359,194 +341,598 @@ namespace TwiStrap
             ShowHome();
         }
 
+        // ROBLOX LAUNCH
+
         private void Launch_Click(object sender, RoutedEventArgs e)
         {
             try
             {
+                string json = GetValue("FastFlagsJson", EmptyJson);
+
+                if (json != EmptyJson)
+                    ApplyFastFlagsToRoblox(false);
+
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = "roblox://",
                     UseShellExecute = true
                 });
             }
-            catch
+            catch (Exception ex)
             {
-                MessageBox.Show("Could not open Roblox. Check if Roblox is installed.");
+                MessageBox.Show(
+                    "Roblox launch error:\n" + ex.Message);
             }
         }
+
+        // GRAPHICS
 
         private void Graphics_Click(object sender, RoutedEventArgs e)
         {
             var root = NewPage(
                 "Graphics Settings",
-                "Customize visual settings. Changes are saved locally.");
+                "Configure your Roblox graphics preferences.");
 
             AddToggle(root, "Force LOD on Meshes",
-                "Forces level of detail on meshes.");
+                "Experimental mesh setting.");
 
             AddToggle(root, "Lighting Attenuation",
-                "Enables new lighting attenuation.");
+                "Experimental lighting setting.");
 
             AddToggle(root, "Enable GPU Light Culling",
-                "GPU light culling option.");
+                "Experimental rendering setting.");
 
             AddChoice(root, "Frame Buffer",
-                "Choose the frame buffer setting.",
-                new[] { "0", "1", "2", "3", "4 (Recommended)" },
-                "4 (Recommended)");
+                "Frame buffer option.",
+                new[] { "0", "1", "2", "3", "4" }, "4");
 
             AddToggle(root, "High Quality Textures",
-                "Enables high quality textures.");
+                "Experimental texture setting.");
 
             AddChoice(root, "Texture Quality",
                 "Texture quality level.",
-                new[] { "1", "2", "3 (High)" }, "3 (High)");
+                new[] { "1", "2", "3" }, "3");
 
             AddToggle(root, "Lower Quality Textures",
-                "Uses lower quality textures.");
+                "Experimental texture setting.");
 
             AddToggle(root, "No Avatar Textures",
-                "Disables avatar texture compositor.");
+                "Experimental avatar texture setting.");
 
             AddToggle(root, "ShadowMap Bias",
-                "Enables custom shadow map bias.");
+                "Experimental shadow setting.");
 
             AddNumber(root, "ShadowMap Bias Value",
                 "Shadow map bias value.", "75");
 
             AddToggle(root, "Humanoid Outline",
-                "Draws outlines around humanoids.");
+                "Experimental outline setting.");
 
             AddToggle(root, "Draw BVH Nodes",
-                "Debug visualization of body parts.");
+                "Debug rendering option.");
 
             AddToggle(root, "No Animations",
-                "Animation-related experimental option.");
+                "Experimental animation option.");
 
             AddChoice(root, "Anti-Aliasing Quality (MSAA)",
-                "Higher values may improve edge quality.",
-                new[] { "0x (Default)", "2x", "4x", "8x" },
-                "0x (Default)");
+                "Anti-aliasing setting.",
+                new[] { "0", "2", "4", "8" }, "0");
 
             AddToggle(root, "Pause Voxelizer",
-                "Disables baked shadow updates.");
+                "Experimental voxelizer setting.");
 
             AddToggle(root, "Gray Sky",
-                "Requests a solid gray sky where supported.");
+                "Requests a gray sky where supported.");
 
             AddToggle(root, "Disable Grass",
-                "Disables default Roblox grass.");
+                "Experimental grass setting.");
 
             AddToggle(root, "Mesh Details",
-                "Experimental mesh quality option.");
+                "Experimental mesh setting.");
 
-            AddToggle(root, "Preserve Rendering Quality With Display Scaling",
-                "Preserves rendering quality with Windows display scaling.");
+            AddToggle(root,
+                "Preserve Rendering Quality With Display Scaling",
+                "Experimental display setting.");
 
             AddChoice(root, "Rendering Mode",
-                "Choose the rendering API.",
-                new[] { "Direct3D11 (Default)", "Vulkan", "OpenGL" },
-                "Direct3D11 (Default)");
+                "Graphics API.",
+                new[] { "Direct3D11", "Vulkan", "OpenGL" },
+                "Direct3D11");
 
             AddToggle(root, "Override Graphics Quality Level",
-                "Enables a custom graphics quality level.");
+                "Enables a custom graphics quality setting.");
 
             AddChoice(root, "Graphics Quality Level",
-                "Select a graphics quality level.",
+                "Roblox graphics level.",
                 Enumerable.Range(1, 10).Select(x => x.ToString()).ToArray(),
                 "10");
 
             AddToggle(root, "Lighting Technologies",
-                "Enables a custom lighting technology.");
+                "Experimental lighting setting.");
 
             AddChoice(root, "Lighting Technology",
-                "Choose a lighting technology.",
+                "Lighting technology.",
                 new[] { "Voxel", "ShadowMap", "Future" }, "Voxel");
 
             AddToggle(root, "Threads",
-                "Enables a custom task scheduler thread count.");
+                "Experimental thread setting.");
 
             AddNumber(root, "Thread Count",
                 "0 means default.", "0");
 
             AddToggle(root, "Avatar Chat Visualization",
-                "Displays avatar chat visualization.");
+                "Experimental chat visualization setting.");
 
             AddToggle(root, "HyperThreading",
-                "Experimental rendering thread option.");
+                "Experimental thread setting.");
 
             AddToggle(root, "Smoother Terrain",
-                "Enables smoother terrain rendering.");
+                "Experimental terrain setting.");
 
             AddToggle(root, "Low Quality Terrain Textures",
-                "Uses lower terrain texture quality.");
+                "Experimental terrain setting.");
 
             AddChoice(root, "Terrain Texture Quality",
-                "Choose terrain texture quality.",
-                new[] { "4 (Low)", "16", "32", "64" }, "4 (Low)");
+                "Terrain texture quality.",
+                new[] { "4", "16", "32", "64" }, "4");
 
             AddToggle(root, "Disable Shadows",
-                "Disables in-game shadows.");
+                "Experimental shadow setting.");
 
             AddToggle(root, "Low Graphics - High Render Distance",
-                "Experimental low graphics configuration.");
+                "Experimental graphics setting.");
 
             AddToggle(root, "Disable Wind",
-                "Disables wind rendering.");
+                "Experimental wind setting.");
 
             AddToggle(root, "Limits Light Updates",
-                "Limits local light updates.");
+                "Experimental lighting setting.");
 
             AddToggle(root, "Disables Fade In/Out Animation",
-                "Disables light update fade animations.");
+                "Experimental animation setting.");
 
             AddToggle(root, "Makes Avatars Shiny",
-                "Experimental avatar rendering option.");
+                "Experimental avatar rendering setting.");
 
             AddToggle(root, "Disable PostFX",
-                "Disables post-processing effects.");
+                "Disables post-processing where supported.");
+
+            root.Children.Add(MakeButton(
+                "SAVE GRAPHICS SETTINGS",
+                (_, _) =>
+                {
+                    SaveSettings();
+                    MessageBox.Show(
+                        "Graphics preferences saved in TWI_STRAP.");
+                }));
+        }
+
+        // FASTFLAGS
+
+        private string GetFastFlagsJson()
+        {
+            return GetValue("FastFlagsJson", EmptyJson);
+        }
+
+        private Dictionary<string, JsonElement> ReadFastFlags()
+        {
+            using var document = JsonDocument.Parse(GetFastFlagsJson());
+
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                throw new Exception("JSON must contain an object { }.");
+
+            var flags = new Dictionary<string, JsonElement>();
+
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (string.IsNullOrWhiteSpace(property.Name))
+                    throw new Exception("A flag name cannot be empty.");
+
+                flags[property.Name] = property.Value.Clone();
+            }
+
+            return flags;
+        }
+
+        private void UpdateFastFlagsStatus()
+        {
+            if (fastFlagsStatus == null)
+                return;
+
+            try
+            {
+                var flags = ReadFastFlags();
+
+                fastFlagsStatus.Text =
+                    "Imported configuration • " + flags.Count + " flags";
+
+                fastFlagsStatus.Foreground = Brushes.LightGreen;
+            }
+            catch
+            {
+                fastFlagsStatus.Text = "No valid JSON configuration imported.";
+                fastFlagsStatus.Foreground = Brushes.Orange;
+            }
         }
 
         private void FastFlags_Click(object sender, RoutedEventArgs e)
         {
             var root = NewPage(
                 "FastFlags",
-                "FastFlags configuration manager.");
+                "Import and manage your Roblox JSON configuration.");
 
-            root.Children.Add(new TextBlock
+            var card = MakeCard();
+            var layout = new StackPanel();
+
+            layout.Children.Add(new TextBlock
             {
-                Text = "FastFlags editor is the next module.",
-                Foreground = Brushes.LightGray,
-                FontSize = 14
+                Text = "ROBLOX FASTFLAGS",
+                FontSize = 18,
+                FontWeight = FontWeights.Bold,
+                Foreground = Brushes.White,
+                Margin = new Thickness(0, 0, 0, 8)
             });
+
+            layout.Children.Add(new TextBlock
+            {
+                Text = "Import a ClientAppSettings JSON file from your computer.",
+                Foreground = Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 18)
+            });
+
+            fastFlagsStatus = new TextBlock
+            {
+                FontSize = 13,
+                Foreground = Brushes.Gray,
+                Margin = new Thickness(0, 0, 0, 18)
+            };
+
+            layout.Children.Add(fastFlagsStatus);
+
+            var buttons = new WrapPanel();
+
+            buttons.Children.Add(
+                MakeButton("IMPORT JSON", ImportFastFlags_Click));
+
+            buttons.Children.Add(
+                MakeButton("EXPORT JSON", ExportFastFlags_Click));
+
+            buttons.Children.Add(
+                MakeButton("APPLY", ApplyFastFlags_Click));
+
+            buttons.Children.Add(
+                MakeButton("RESET", ResetFastFlags_Click));
+
+            layout.Children.Add(buttons);
+
+            card.Child = layout;
+            root.Children.Add(card);
+
+            UpdateFastFlagsStatus();
         }
+
+        private void ImportFastFlags_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Import FastFlags JSON",
+                Filter = "JSON files (*.json)|*.json",
+                CheckFileExists = true
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                string json = File.ReadAllText(dialog.FileName);
+
+                using var document = JsonDocument.Parse(json);
+
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                    throw new Exception("The selected file must contain a JSON object.");
+
+                string formattedJson = JsonSerializer.Serialize(
+                    document.RootElement,
+                    new JsonSerializerOptions { WriteIndented = true });
+
+                SetValue("FastFlagsJson", formattedJson);
+                SetValue("FastFlagsFileName", Path.GetFileName(dialog.FileName));
+
+                UpdateFastFlagsStatus();
+
+                MessageBox.Show(
+                    "FastFlags imported successfully!\n\n" +
+                    Path.GetFileName(dialog.FileName));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Import error:\n" + ex.Message);
+            }
+        }
+
+        private void ExportFastFlags_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var flags = ReadFastFlags();
+
+                var dialog = new SaveFileDialog
+                {
+                    Title = "Export FastFlags JSON",
+                    Filter = "JSON files (*.json)|*.json",
+                    FileName = "ClientAppSettings.json"
+                };
+
+                if (dialog.ShowDialog() != true)
+                    return;
+
+                File.WriteAllText(
+                    dialog.FileName,
+                    JsonSerializer.Serialize(flags,
+                        new JsonSerializerOptions { WriteIndented = true }));
+
+                MessageBox.Show("JSON exported successfully.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Export error:\n" + ex.Message);
+            }
+        }
+
+        private void ResetFastFlags_Click(object sender, RoutedEventArgs e)
+        {
+            var result = MessageBox.Show(
+                "Remove the imported FastFlags configuration from TWI_STRAP?",
+                "Reset FastFlags",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            SetValue("FastFlagsJson", EmptyJson);
+            SetValue("FastFlagsFileName", "");
+
+            UpdateFastFlagsStatus();
+
+            MessageBox.Show(
+                "Imported configuration cleared from TWI_STRAP.");
+        }
+
+        private string? FindRobloxVersion()
+        {
+            string versionsFolder = Path.Combine(
+                Environment.GetFolderPath(
+                    Environment.SpecialFolder.LocalApplicationData),
+                "Roblox", "Versions");
+
+            if (!Directory.Exists(versionsFolder))
+                return null;
+
+            return Directory.GetDirectories(versionsFolder)
+                .Where(path => File.Exists(
+                    Path.Combine(path, "RobloxPlayerBeta.exe")))
+                .OrderByDescending(Directory.GetLastWriteTime)
+                .FirstOrDefault();
+        }
+
+        private void ApplyFastFlags_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                ApplyFastFlagsToRoblox(true);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Apply error:\n" + ex.Message);
+            }
+        }
+
+        private void ApplyFastFlagsToRoblox(bool showMessage)
+        {
+            var flags = ReadFastFlags();
+
+            string? version = FindRobloxVersion();
+
+            if (version == null)
+                throw new Exception("Roblox Player installation was not found.");
+
+            string clientSettings = Path.Combine(version, "ClientSettings");
+
+            Directory.CreateDirectory(clientSettings);
+
+            string configPath = Path.Combine(
+                clientSettings, "ClientAppSettings.json");
+
+            // Make a backup before replacing an existing configuration.
+            if (File.Exists(configPath))
+            {
+                string backupPath = configPath + ".twi_strap_backup";
+
+                if (!File.Exists(backupPath))
+                    File.Copy(configPath, backupPath);
+            }
+
+            File.WriteAllText(
+                configPath,
+                JsonSerializer.Serialize(flags,
+                    new JsonSerializerOptions { WriteIndented = true }));
+
+            if (showMessage)
+            {
+                MessageBox.Show(
+                    "FastFlags configuration written to Roblox:\n\n" +
+                    configPath +
+                    "\n\nRoblox may ignore flags that are unsupported by its current version.");
+            }
+        }
+
+        // MODS
 
         private void Mods_Click(object sender, RoutedEventArgs e)
         {
             var root = NewPage(
                 "Mods",
-                "Manage custom launcher modifications.");
+                "Manage your TWI_STRAP mod folder.");
 
-            root.Children.Add(new TextBlock
+            var card = MakeCard();
+
+            var layout = new StackPanel();
+
+            layout.Children.Add(new TextBlock
             {
-                Text = "Mod management will be added next.",
-                Foreground = Brushes.LightGray
+                Text = "MODS DIRECTORY",
+                FontWeight = FontWeights.Bold,
+                Foreground = Brushes.White
             });
+
+            layout.Children.Add(new TextBlock
+            {
+                Text = ModsFolder,
+                Foreground = Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 8, 0, 15)
+            });
+
+            layout.Children.Add(MakeButton(
+                "OPEN MODS FOLDER",
+                (_, _) =>
+                {
+                    Directory.CreateDirectory(ModsFolder);
+
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = ModsFolder,
+                        UseShellExecute = true
+                    });
+                }));
+
+            layout.Children.Add(new TextBlock
+            {
+                Text = "This version provides a folder for organizing mods. It does not inject or install files into Roblox.",
+                Foreground = Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 10, 0, 0)
+            });
+
+            card.Child = layout;
+            root.Children.Add(card);
         }
+
+        // PROFILES
 
         private void Profiles_Click(object sender, RoutedEventArgs e)
         {
             var root = NewPage(
                 "Profiles",
-                "Your settings are currently saved locally.");
+                "Save and load your TWI_STRAP configurations.");
 
-            root.Children.Add(new TextBlock
+            var card = MakeCard();
+            var layout = new StackPanel();
+
+            var nameInput = new TextBox
             {
-                Text = "Settings file: " + settingsPath,
-                Foreground = Brushes.Gray,
-                TextWrapping = TextWrapping.Wrap
+                Text = "My Profile",
+                Background = Brushes.Black,
+                Foreground = Brushes.White,
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+
+            layout.Children.Add(new TextBlock
+            {
+                Text = "PROFILE NAME",
+                Foreground = Brushes.White,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 8)
             });
+
+            layout.Children.Add(nameInput);
+
+            layout.Children.Add(MakeButton(
+                "SAVE PROFILE",
+                (_, _) =>
+                {
+                    try
+                    {
+                        string name = SafeFileName(nameInput.Text);
+
+                        if (string.IsNullOrWhiteSpace(name))
+                            throw new Exception("Enter a profile name.");
+
+                        Directory.CreateDirectory(ProfilesFolder);
+
+                        File.WriteAllText(
+                            Path.Combine(ProfilesFolder, name + ".json"),
+                            JsonSerializer.Serialize(settings,
+                                new JsonSerializerOptions { WriteIndented = true }));
+
+                        MessageBox.Show("Profile saved successfully.");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message);
+                    }
+                }));
+
+            layout.Children.Add(MakeButton(
+                "LOAD PROFILE",
+                (_, _) =>
+                {
+                    var dialog = new OpenFileDialog
+                    {
+                        Title = "Load TWI_STRAP Profile",
+                        Filter = "Profile JSON (*.json)|*.json",
+                        InitialDirectory = ProfilesFolder
+                    };
+
+                    if (dialog.ShowDialog() != true)
+                        return;
+
+                    try
+                    {
+                        settings =
+                            JsonSerializer.Deserialize<Dictionary<string, string>>(
+                                File.ReadAllText(dialog.FileName)) ?? new();
+
+                        SaveSettings();
+                        MessageBox.Show("Profile loaded successfully.");
+                        ShowHome();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Profile error:\n" + ex.Message);
+                    }
+                }));
+
+            layout.Children.Add(MakeButton(
+                "OPEN PROFILES FOLDER",
+                (_, _) =>
+                {
+                    Directory.CreateDirectory(ProfilesFolder);
+
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = ProfilesFolder,
+                        UseShellExecute = true
+                    });
+                }));
+
+            card.Child = layout;
+            root.Children.Add(card);
         }
+
+        private string SafeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+                name = name.Replace(c, '_');
+
+            return name.Trim();
+        }
+
+        // APPLICATION SETTINGS
 
         private void Appearance_Click(object sender, RoutedEventArgs e)
         {
@@ -554,11 +940,39 @@ namespace TwiStrap
                 "Settings",
                 "TWI_STRAP SIGMA application settings.");
 
-            root.Children.Add(new TextBlock
+            var card = MakeCard();
+
+            var layout = new StackPanel();
+
+            layout.Children.Add(new TextBlock
             {
-                Text = "Black and white theme enabled.",
-                Foreground = Brushes.LightGray
+                Text = "BLACK & WHITE THEME",
+                Foreground = Brushes.White,
+                FontWeight = FontWeights.Bold
             });
+
+            layout.Children.Add(new TextBlock
+            {
+                Text = "TWI_STRAP SIGMA • v1.0",
+                Foreground = Brushes.Gray,
+                Margin = new Thickness(0, 8, 0, 15)
+            });
+
+            layout.Children.Add(MakeButton(
+                "OPEN APP DATA FOLDER",
+                (_, _) =>
+                {
+                    Directory.CreateDirectory(appFolder);
+
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = appFolder,
+                        UseShellExecute = true
+                    });
+                }));
+
+            card.Child = layout;
+            root.Children.Add(card);
         }
     }
 }
