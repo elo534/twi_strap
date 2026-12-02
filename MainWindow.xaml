@@ -1,41 +1,120 @@
 <Window x:Class="TwiStrap.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="twi_strap" Height="650" Width="1000"
-        Background="#111116" Foreground="White"
+        Title="TWI_STRAP SIGMA"
+        Height="760" Width="1200"
+        MinHeight="650" MinWidth="950"
+        Background="#090909"
+        Foreground="White"
         WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <Style x:Key="Nav" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,13"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="210"/>
+            <ColumnDefinition Width="235"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <StackPanel Background="#191920">
-            <TextBlock Text="◆ twi_strap" FontSize="27"
-                       FontWeight="Bold" Margin="20,25"/>
-            <Button Content="Launch" Margin="12" Padding="12"
-                    Click="Launch_Click"/>
-            <Button Content="Graphics" Margin="12" Padding="12"
-                    Click="Graphics_Click"/>
-            <Button Content="FastFlags" Margin="12" Padding="12"
-                    Click="FastFlags_Click"/>
-            <Button Content="Profiles" Margin="12" Padding="12"
-                    Click="Profiles_Click"/>
-            <Button Content="Appearance" Margin="12" Padding="12"
-                    Click="Appearance_Click"/>
-        </StackPanel>
+        <!-- SIDEBAR -->
+        <Border Grid.Column="0" Background="#111111">
+            <DockPanel Margin="18">
 
-        <Grid x:Name="PageContent" Grid.Column="1" Margin="30">
-            <StackPanel>
-                <TextBlock Text="Welcome to twi_strap"
-                           FontSize="30" FontWeight="Bold"/>
-                <TextBlock Text="Your Roblox launcher"
-                           Foreground="#A78BFA" FontSize="16"
-                           Margin="0,8,0,25"/>
-                <Button Content="Launch Roblox" Width="180"
-                        HorizontalAlignment="Left" Padding="12"
-                        Click="Launch_Click"/>
-            </StackPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="TWI_STRAP"
+                               FontSize="25"
+                               FontWeight="Bold"
+                               Foreground="White"
+                               Margin="8,20,0,3"/>
+
+                    <TextBlock Text="SIGMA EDITION"
+                               Foreground="#888888"
+                               FontSize="10"
+                               Margin="9,0,0,38"/>
+
+                    <TextBlock Text="GENERAL"
+                               Foreground="#666666"
+                               FontSize="10"
+                               Margin="12,0,0,10"/>
+
+                    <Button Content="⌂   Home"
+                            Style="{StaticResource Nav}"
+                            Click="Home_Click"/>
+
+                    <Button Content="▶   Launch"
+                            Style="{StaticResource Nav}"
+                            Click="Launch_Click"/>
+
+                    <TextBlock Text="CUSTOMIZATION"
+                               Foreground="#666666"
+                               FontSize="10"
+                               Margin="12,25,0,10"/>
+
+                    <Button Content="◈   Graphics"
+                            Style="{StaticResource Nav}"
+                            Click="Graphics_Click"/>
+
+                    <Button Content="⚡   FastFlags"
+                            Style="{StaticResource Nav}"
+                            Click="FastFlags_Click"/>
+
+                    <Button Content="▦   Mods"
+                            Style="{StaticResource Nav}"
+                            Click="Mods_Click"/>
+
+                    <Button Content="▣   Profiles"
+                            Style="{StaticResource Nav}"
+                            Click="Profiles_Click"/>
+
+                    <TextBlock Text="APPLICATION"
+                               Foreground="#666666"
+                               FontSize="10"
+                               Margin="12,25,0,10"/>
+
+                    <Button Content="⚙   Settings"
+                            Style="{StaticResource Nav}"
+                            Click="Appearance_Click"/>
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Bottom"
+                           Text="TWI_STRAP SIGMA • v1.0"
+                           Foreground="#666666"
+                           FontSize="10"
+                           Margin="8,15"/>
+            </DockPanel>
+        </Border>
+
+        <!-- CONTENT -->
+        <Grid Grid.Column="1" Margin="30,25,30,25">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,25">
+                <StackPanel>
+                    <TextBlock Text="TWI_STRAP / ROBLOX"
+                               Foreground="#999999"
+                               FontSize="11"/>
+                    <TextBlock Text="Launcher"
+                               FontSize="29"
+                               FontWeight="Bold"
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid x:Name="PageContent" Grid.Row="1"/>
         </Grid>
     </Grid>
 </Window>
