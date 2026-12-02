@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using System.Windows;
@@ -20,12 +21,21 @@ namespace TwiStrap
         private string SettingsPath => Path.Combine(appFolder, "settings.json");
         private string ProfilesFolder => Path.Combine(appFolder, "Profiles");
         private string ModsFolder => Path.Combine(appFolder, "Mods");
+        private string BackupsFolder => Path.Combine(appFolder, "Backups");
 
         private Dictionary<string, string> settings = new();
 
         private TextBlock? fastFlagsStatus;
+        private TextBlock? modsStatus;
 
         private const string EmptyJson = "{}";
+
+        private static readonly string[] AllowedModExtensions =
+        {
+            ".png", ".jpg", ".jpeg", ".webp",
+            ".ogg", ".wav", ".mp3",
+            ".ttf", ".otf"
+        };
 
         public MainWindow()
         {
@@ -34,6 +44,7 @@ namespace TwiStrap
             Directory.CreateDirectory(appFolder);
             Directory.CreateDirectory(ProfilesFolder);
             Directory.CreateDirectory(ModsFolder);
+            Directory.CreateDirectory(BackupsFolder);
 
             LoadSettings();
             ShowHome();
@@ -47,8 +58,9 @@ namespace TwiStrap
             {
                 if (File.Exists(SettingsPath))
                 {
-                    settings = JsonSerializer.Deserialize<Dictionary<string, string>>(
-                        File.ReadAllText(SettingsPath)) ?? new();
+                    settings =
+                        JsonSerializer.Deserialize<Dictionary<string, string>>(
+                            File.ReadAllText(SettingsPath)) ?? new();
                 }
             }
             catch
@@ -63,7 +75,8 @@ namespace TwiStrap
 
             File.WriteAllText(
                 SettingsPath,
-                JsonSerializer.Serialize(settings,
+                JsonSerializer.Serialize(
+                    settings,
                     new JsonSerializerOptions { WriteIndented = true }));
         }
 
@@ -71,6 +84,12 @@ namespace TwiStrap
         {
             return settings.TryGetValue(key, out string? value)
                 ? value : fallback;
+        }
+
+        private bool GetBool(string key, bool fallback = false)
+        {
+            return bool.TryParse(GetValue(key), out bool result)
+                ? result : fallback;
         }
 
         private void SetValue(string key, string value)
@@ -144,7 +163,8 @@ namespace TwiStrap
         private void AddToggle(
             StackPanel parent,
             string name,
-            string description)
+            string description,
+            bool defaultValue = false)
         {
             var card = MakeCard();
             var row = new Grid();
@@ -173,7 +193,7 @@ namespace TwiStrap
 
             var check = new CheckBox
             {
-                IsChecked = GetValue(name, "false") == "true",
+                IsChecked = GetBool(name, defaultValue),
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = Brushes.White
             };
@@ -332,8 +352,27 @@ namespace TwiStrap
             content.Children.Add(
                 MakeButton("LAUNCH ROBLOX", Launch_Click));
 
+            content.Children.Add(new TextBlock
+            {
+                Text = "FastFlags and backup settings can be prepared automatically before launch.",
+                Foreground = Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 12, 0, 0)
+            });
+
             hero.Child = content;
             root.Children.Add(hero);
+
+            var status = MakeCard();
+
+            status.Child = new TextBlock
+            {
+                Text = "TWI_STRAP SIGMA • READY",
+                Foreground = Brushes.LightGreen,
+                FontWeight = FontWeights.Bold
+            };
+
+            root.Children.Add(status);
         }
 
         private void Home_Click(object sender, RoutedEventArgs e)
@@ -347,10 +386,40 @@ namespace TwiStrap
         {
             try
             {
-                string json = GetValue("FastFlagsJson", EmptyJson);
+                SaveSettings();
 
-                if (json != EmptyJson)
-                    ApplyFastFlagsToRoblox(false);
+                string? version = FindRobloxVersion();
+
+                if (version == null)
+                {
+                    MessageBox.Show(
+                        "Roblox Player was not found.\n\nInstall Roblox first, then try again.",
+                        "TWI_STRAP",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
+                bool safeMode = GetBool("Safe Settings", true);
+                bool autoFlags = GetBool("Auto Apply FastFlags", true);
+
+                if (autoFlags &&
+                    GetFastFlagsJson().Trim() != EmptyJson)
+                {
+                    ApplyFastFlagsToRoblox(safeMode);
+                }
+
+                int activeMods = GetInstalledMods()
+                    .Count(path => File.Exists(
+                        ModEnabledPath(Path.GetFileName(path))));
+
+                string message =
+                    "TWI_STRAP prepared your launch settings.\n\n" +
+                    "FastFlags: " +
+                    (autoFlags ? "automatic mode" : "automatic mode off") +
+                    "\nActive mod packages: " + activeMods +
+                    "\n\nNote: mod packages are managed by TWI_STRAP. " +
+                    "They are not injected into the Roblox client.";
 
                 Process.Start(new ProcessStartInfo
                 {
@@ -361,7 +430,10 @@ namespace TwiStrap
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Roblox launch error:\n" + ex.Message);
+                    "Roblox launch error:\n" + ex.Message,
+                    "TWI_STRAP",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
 
@@ -503,7 +575,8 @@ namespace TwiStrap
                 {
                     SaveSettings();
                     MessageBox.Show(
-                        "Graphics preferences saved in TWI_STRAP.");
+                        "Graphics preferences saved in TWI_STRAP.\n\n" +
+                        "These preferences are not automatically converted into FastFlags.");
                 }));
         }
 
@@ -544,7 +617,7 @@ namespace TwiStrap
                 var flags = ReadFastFlags();
 
                 fastFlagsStatus.Text =
-                    "Imported configuration • " + flags.Count + " flags";
+                    "Valid JSON configuration • " + flags.Count + " flags";
 
                 fastFlagsStatus.Foreground = Brushes.LightGreen;
             }
@@ -603,6 +676,9 @@ namespace TwiStrap
 
             buttons.Children.Add(
                 MakeButton("RESET", ResetFastFlags_Click));
+
+            buttons.Children.Add(
+                MakeButton("RESTORE BACKUP", RestoreRobloxConfig_Click));
 
             layout.Children.Add(buttons);
 
@@ -670,7 +746,8 @@ namespace TwiStrap
 
                 File.WriteAllText(
                     dialog.FileName,
-                    JsonSerializer.Serialize(flags,
+                    JsonSerializer.Serialize(
+                        flags,
                         new JsonSerializerOptions { WriteIndented = true }));
 
                 MessageBox.Show("JSON exported successfully.");
@@ -698,7 +775,8 @@ namespace TwiStrap
             UpdateFastFlagsStatus();
 
             MessageBox.Show(
-                "Imported configuration cleared from TWI_STRAP.");
+                "Imported configuration cleared from TWI_STRAP.\n" +
+                "This does not remove flags already written to Roblox.");
         }
 
         private string? FindRobloxVersion()
@@ -722,7 +800,12 @@ namespace TwiStrap
         {
             try
             {
-                ApplyFastFlagsToRoblox(true);
+                ApplyFastFlagsToRoblox(
+                    GetBool("Safe Settings", true));
+
+                MessageBox.Show(
+                    "FastFlags were written to Roblox.\n\n" +
+                    "Roblox may ignore flags unsupported by its current version.");
             }
             catch (Exception ex)
             {
@@ -730,9 +813,9 @@ namespace TwiStrap
             }
         }
 
-        private void ApplyFastFlagsToRoblox(bool showMessage)
+        private void ApplyFastFlagsToRoblox(bool makeBackup)
         {
-            var flags = ReadFastFlags();
+            var importedFlags = ReadFastFlags();
 
             string? version = FindRobloxVersion();
 
@@ -740,63 +823,160 @@ namespace TwiStrap
                 throw new Exception("Roblox Player installation was not found.");
 
             string clientSettings = Path.Combine(version, "ClientSettings");
-
             Directory.CreateDirectory(clientSettings);
 
             string configPath = Path.Combine(
                 clientSettings, "ClientAppSettings.json");
 
-            // Make a backup before replacing an existing configuration.
+            string backupFolder = Path.Combine(
+                BackupsFolder,
+                Path.GetFileName(version));
+
+            Directory.CreateDirectory(backupFolder);
+
+            string backupPath = Path.Combine(
+                backupFolder, "ClientAppSettings.json");
+
+            string createdMarker = Path.Combine(
+                backupFolder, "created_by_twi_strap.txt");
+
+            // Back up the original file only once.
+            if (makeBackup && !File.Exists(backupPath) &&
+                !File.Exists(createdMarker))
+            {
+                if (File.Exists(configPath))
+                {
+                    File.Copy(configPath, backupPath, false);
+                }
+                else
+                {
+                    File.WriteAllText(createdMarker, "Created by TWI_STRAP");
+                }
+            }
+
+            // Merge imported flags with existing settings.
+            var mergedFlags = new Dictionary<string, JsonElement>();
+
             if (File.Exists(configPath))
             {
-                string backupPath = configPath + ".twi_strap_backup";
+                using var existingDocument =
+                    JsonDocument.Parse(File.ReadAllText(configPath));
 
-                if (!File.Exists(backupPath))
-                    File.Copy(configPath, backupPath);
+                if (existingDocument.RootElement.ValueKind != JsonValueKind.Object)
+                    throw new Exception(
+                        "Existing Roblox settings file is not a JSON object.");
+
+                foreach (var property in existingDocument.RootElement.EnumerateObject())
+                {
+                    mergedFlags[property.Name] = property.Value.Clone();
+                }
+            }
+
+            foreach (var flag in importedFlags)
+            {
+                mergedFlags[flag.Key] = flag.Value;
             }
 
             File.WriteAllText(
                 configPath,
-                JsonSerializer.Serialize(flags,
+                JsonSerializer.Serialize(
+                    mergedFlags,
                     new JsonSerializerOptions { WriteIndented = true }));
+        }
 
-            if (showMessage)
+        private void RestoreRobloxConfig_Click(object sender, RoutedEventArgs e)
+        {
+            try
             {
+                string? version = FindRobloxVersion();
+
+                if (version == null)
+                    throw new Exception("Roblox Player was not found.");
+
+                string backupFolder = Path.Combine(
+                    BackupsFolder,
+                    Path.GetFileName(version));
+
+                string backupPath = Path.Combine(
+                    backupFolder, "ClientAppSettings.json");
+
+                string createdMarker = Path.Combine(
+                    backupFolder, "created_by_twi_strap.txt");
+
+                string configPath = Path.Combine(
+                    version, "ClientSettings", "ClientAppSettings.json");
+
+                if (File.Exists(backupPath))
+                {
+                    File.Copy(backupPath, configPath, true);
+                }
+                else if (File.Exists(createdMarker))
+                {
+                    if (File.Exists(configPath))
+                        File.Delete(configPath);
+                }
+                else
+                {
+                    throw new Exception(
+                        "No TWI_STRAP backup was found for this Roblox version.");
+                }
+
                 MessageBox.Show(
-                    "FastFlags configuration written to Roblox:\n\n" +
-                    configPath +
-                    "\n\nRoblox may ignore flags that are unsupported by its current version.");
+                    "Roblox configuration backup restored.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Restore error:\n" + ex.Message);
             }
         }
 
         // MODS
 
-        private void Mods_Click(object sender, RoutedEventArgs e)
+        private string ModEnabledPath(string modName)
         {
-            var root = NewPage(
-                "Mods",
-                "Manage your TWI_STRAP mod folder.");
+            return Path.Combine(ModsFolder, modName + ".enabled");
+        }
 
-            var card = MakeCard();
+        private string[] GetInstalledMods()
+        {
+            Directory.CreateDirectory(ModsFolder);
 
-            var layout = new StackPanel();
+            return Directory.GetDirectories(ModsFolder)
+                .Where(path =>
+                    !Path.GetFileName(path).StartsWith("_"))
+                .OrderBy(path => Path.GetFileName(path))
+                .ToArray();
+        }
 
-            layout.Children.Add(new TextBlock
+        private void RefreshMods(StackPanel root)
+        {
+            root.Children.Clear();
+
+            var header = MakeCard();
+            var headerPanel = new StackPanel();
+
+            headerPanel.Children.Add(new TextBlock
             {
-                Text = "MODS DIRECTORY",
+                Text = "MOD MANAGER",
+                FontSize = 19,
                 FontWeight = FontWeights.Bold,
                 Foreground = Brushes.White
             });
 
-            layout.Children.Add(new TextBlock
+            headerPanel.Children.Add(new TextBlock
             {
-                Text = ModsFolder,
+                Text = "Import and organize your mod packages.",
                 Foreground = Brushes.Gray,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 8, 0, 15)
+                Margin = new Thickness(0, 6, 0, 14)
             });
 
-            layout.Children.Add(MakeButton(
+            var buttons = new WrapPanel();
+
+            buttons.Children.Add(MakeButton(
+                "IMPORT ZIP",
+                (_, _) => ImportMod(root)));
+
+            buttons.Children.Add(MakeButton(
                 "OPEN MODS FOLDER",
                 (_, _) =>
                 {
@@ -809,16 +989,256 @@ namespace TwiStrap
                     });
                 }));
 
-            layout.Children.Add(new TextBlock
+            headerPanel.Children.Add(buttons);
+
+            modsStatus = new TextBlock
             {
-                Text = "This version provides a folder for organizing mods. It does not inject or install files into Roblox.",
+                Text = "Supported package files: images, audio and fonts.",
                 Foreground = Brushes.Gray,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 10, 0, 0)
-            });
+                Margin = new Thickness(0, 8, 0, 0)
+            };
 
-            card.Child = layout;
-            root.Children.Add(card);
+            headerPanel.Children.Add(modsStatus);
+
+            header.Child = headerPanel;
+            root.Children.Add(header);
+
+            var mods = GetInstalledMods();
+
+            if (mods.Length == 0)
+            {
+                var empty = MakeCard();
+
+                empty.Child = new TextBlock
+                {
+                    Text = "NO MODS INSTALLED\n\nImport a ZIP package to get started.",
+                    Foreground = Brushes.Gray,
+                    FontSize = 14,
+                    TextAlignment = TextAlignment.Center,
+                    Margin = new Thickness(15)
+                };
+
+                root.Children.Add(empty);
+                return;
+            }
+
+            foreach (string folder in mods)
+            {
+                string modName = Path.GetFileName(folder);
+                bool enabled = File.Exists(ModEnabledPath(modName));
+
+                var card = MakeCard();
+                var grid = new Grid();
+
+                grid.ColumnDefinitions.Add(new ColumnDefinition());
+                grid.ColumnDefinitions.Add(
+                    new ColumnDefinition { Width = GridLength.Auto });
+
+                var info = new StackPanel();
+
+                info.Children.Add(new TextBlock
+                {
+                    Text = modName,
+                    Foreground = Brushes.White,
+                    FontWeight = FontWeights.Bold,
+                    FontSize = 15
+                });
+
+                info.Children.Add(new TextBlock
+                {
+                    Text = enabled ? "ENABLED" : "DISABLED",
+                    Foreground = enabled
+                        ? Brushes.LightGreen
+                        : Brushes.Gray,
+                    FontSize = 11,
+                    Margin = new Thickness(0, 5, 0, 0)
+                });
+
+                var actions = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+
+                actions.Children.Add(MakeButton(
+                    enabled ? "DISABLE" : "ENABLE",
+                    (_, _) =>
+                    {
+                        string marker = ModEnabledPath(modName);
+
+                        if (File.Exists(marker))
+                            File.Delete(marker);
+                        else
+                            File.WriteAllText(marker, "enabled");
+
+                        RefreshMods(root);
+                    }));
+
+                actions.Children.Add(MakeButton(
+                    "DELETE",
+                    (_, _) =>
+                    {
+                        var answer = MessageBox.Show(
+                            "Delete mod package " + modName + "?",
+                            "Delete Mod",
+                            MessageBoxButton.YesNo,
+                            MessageBoxImage.Warning);
+
+                        if (answer != MessageBoxResult.Yes)
+                            return;
+
+                        try
+                        {
+                            Directory.Delete(folder, true);
+
+                            string marker = ModEnabledPath(modName);
+
+                            if (File.Exists(marker))
+                                File.Delete(marker);
+
+                            RefreshMods(root);
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show(
+                                "Could not delete mod:\n" + ex.Message);
+                        }
+                    }));
+
+                Grid.SetColumn(actions, 1);
+
+                grid.Children.Add(info);
+                grid.Children.Add(actions);
+
+                card.Child = grid;
+                root.Children.Add(card);
+            }
+        }
+
+        private void ImportMod(StackPanel root)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Import TWI_STRAP Mod",
+                Filter = "ZIP mod packages (*.zip)|*.zip",
+                CheckFileExists = true
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            string modName = SafeFileName(
+                Path.GetFileNameWithoutExtension(dialog.FileName));
+
+            if (string.IsNullOrWhiteSpace(modName))
+            {
+                MessageBox.Show("Invalid mod name.");
+                return;
+            }
+
+            string destination = Path.Combine(ModsFolder, modName);
+
+            if (Directory.Exists(destination))
+            {
+                MessageBox.Show(
+                    "A mod with this name is already installed.");
+                return;
+            }
+
+            string temporary = Path.Combine(
+                ModsFolder, "_import_" + Guid.NewGuid().ToString("N"));
+
+            try
+            {
+                Directory.CreateDirectory(temporary);
+
+                int extractedFiles = 0;
+                long totalBytes = 0;
+
+                using (var archive = ZipFile.OpenRead(dialog.FileName))
+                {
+                    if (archive.Entries.Count > 2000)
+                        throw new Exception("ZIP contains too many entries.");
+
+                    foreach (var entry in archive.Entries)
+                    {
+                        if (string.IsNullOrEmpty(entry.Name))
+                            continue;
+
+                        string extension =
+                            Path.GetExtension(entry.Name).ToLowerInvariant();
+
+                        if (!AllowedModExtensions.Contains(extension))
+                            continue;
+
+                        totalBytes += entry.Length;
+
+                        if (totalBytes > 250L * 1024 * 1024)
+                            throw new Exception(
+                                "Mod package is larger than 250 MB.");
+
+                        string target = Path.GetFullPath(
+                            Path.Combine(temporary, entry.FullName));
+
+                        string rootPath = Path.GetFullPath(temporary)
+                            + Path.DirectorySeparatorChar;
+
+                        if (!target.StartsWith(
+                            rootPath,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new Exception(
+                                "The ZIP contains an unsafe file path.");
+                        }
+
+                        Directory.CreateDirectory(
+                            Path.GetDirectoryName(target)!);
+
+                        entry.ExtractToFile(target, false);
+                        extractedFiles++;
+                    }
+                }
+
+                if (extractedFiles == 0)
+                {
+                    throw new Exception(
+                        "No supported image, audio or font files were found.");
+                }
+
+                Directory.Move(temporary, destination);
+
+                MessageBox.Show(
+                    "Mod package imported!\n\n" +
+                    modName +
+                    "\nFiles: " + extractedFiles +
+                    "\n\nThe package is stored in TWI_STRAP. " +
+                    "It is not automatically installed into Roblox.");
+
+                RefreshMods(root);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Mod import error:\n" + ex.Message);
+
+                if (Directory.Exists(temporary))
+                {
+                    try
+                    {
+                        Directory.Delete(temporary, true);
+                    }
+                    catch { }
+                }
+            }
+        }
+
+        private void Mods_Click(object sender, RoutedEventArgs e)
+        {
+            var root = NewPage(
+                "Mods",
+                "TWI_STRAP SIGMA • MOD MANAGER");
+
+            RefreshMods(root);
         }
 
         // PROFILES
@@ -866,7 +1286,8 @@ namespace TwiStrap
 
                         File.WriteAllText(
                             Path.Combine(ProfilesFolder, name + ".json"),
-                            JsonSerializer.Serialize(settings,
+                            JsonSerializer.Serialize(
+                                settings,
                                 new JsonSerializerOptions { WriteIndented = true }));
 
                         MessageBox.Show("Profile saved successfully.");
@@ -898,7 +1319,11 @@ namespace TwiStrap
                                 File.ReadAllText(dialog.FileName)) ?? new();
 
                         SaveSettings();
-                        MessageBox.Show("Profile loaded successfully.");
+
+                        MessageBox.Show(
+                            "Profile loaded successfully.\n" +
+                            "Some settings may require reopening their page.");
+
                         ShowHome();
                     }
                     catch (Exception ex)
@@ -940,8 +1365,22 @@ namespace TwiStrap
                 "Settings",
                 "TWI_STRAP SIGMA application settings.");
 
-            var card = MakeCard();
+            AddToggle(root,
+                "Auto Apply FastFlags",
+                "Apply your imported FastFlags before Roblox starts.",
+                true);
 
+            AddToggle(root,
+                "Safe Settings",
+                "Create a backup before changing Roblox configuration.",
+                true);
+
+            AddToggle(root,
+                "Auto Save",
+                "Save TWI_STRAP settings automatically.",
+                true);
+
+            var card = MakeCard();
             var layout = new StackPanel();
 
             layout.Children.Add(new TextBlock
@@ -953,9 +1392,18 @@ namespace TwiStrap
 
             layout.Children.Add(new TextBlock
             {
-                Text = "TWI_STRAP SIGMA • v1.0",
+                Text = "TWI_STRAP SIGMA • v1.1",
                 Foreground = Brushes.Gray,
                 Margin = new Thickness(0, 8, 0, 15)
+            });
+
+            layout.Children.Add(new TextBlock
+            {
+                Text = "Mods are stored and managed by TWI_STRAP. " +
+                       "This version does not inject files into Roblox.",
+                Foreground = Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12)
             });
 
             layout.Children.Add(MakeButton(
