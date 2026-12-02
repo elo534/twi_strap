@@ -1,0 +1,41 @@
+<Window x:Class="TwiStrap.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="twi_strap" Height="650" Width="1000"
+        Background="#111116" Foreground="White"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="210"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Background="#191920">
+            <TextBlock Text="◆ twi_strap" FontSize="27"
+                       FontWeight="Bold" Margin="20,25"/>
+            <Button Content="Launch" Margin="12" Padding="12"
+                    Click="Launch_Click"/>
+            <Button Content="Graphics" Margin="12" Padding="12"
+                    Click="Graphics_Click"/>
+            <Button Content="FastFlags" Margin="12" Padding="12"
+                    Click="FastFlags_Click"/>
+            <Button Content="Profiles" Margin="12" Padding="12"
+                    Click="Profiles_Click"/>
+            <Button Content="Appearance" Margin="12" Padding="12"
+                    Click="Appearance_Click"/>
+        </StackPanel>
+
+        <Grid x:Name="PageContent" Grid.Column="1" Margin="30">
+            <StackPanel>
+                <TextBlock Text="Welcome to twi_strap"
+                           FontSize="30" FontWeight="Bold"/>
+                <TextBlock Text="Your Roblox launcher"
+                           Foreground="#A78BFA" FontSize="16"
+                           Margin="0,8,0,25"/>
+                <Button Content="Launch Roblox" Width="180"
+                        HorizontalAlignment="Left" Padding="12"
+                        Click="Launch_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
