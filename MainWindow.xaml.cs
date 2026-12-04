@@ -1,1426 +1,1329 @@
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Microsoft.Win32;
 
 namespace TwiStrap
 {
     public partial class MainWindow : Window
     {
-        private readonly string appFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TwiStrapSigma");
+        private readonly string appFolder =
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "twi_strap");
 
-        private string SettingsPath => Path.Combine(appFolder, "settings.json");
-        private string ProfilesFolder => Path.Combine(appFolder, "Profiles");
-        private string ModsFolder => Path.Combine(appFolder, "Mods");
-        private string BackupsFolder => Path.Combine(appFolder, "Backups");
+        private readonly string profilesFolder;
+        private readonly string modsFolder;
+        private readonly string presetsFolder;
+        private readonly string settingsFile;
+        private readonly string flagsFile;
 
-        private Dictionary<string, string> settings = new();
-
-        private TextBlock? fastFlagsStatus;
-        private TextBlock? modsStatus;
-
-        private const string EmptyJson = "{}";
-
-        private static readonly string[] AllowedModExtensions =
-        {
-            ".png", ".jpg", ".jpeg", ".webp",
-            ".ogg", ".wav", ".mp3",
-            ".ttf", ".otf"
-        };
+        private Dictionary<string, bool> settings = new();
+        private string flagsJson = "{}";
+        private TextBox? flagsEditor;
 
         public MainWindow()
         {
             InitializeComponent();
 
+            profilesFolder = Path.Combine(appFolder, "FastFlagProfiles");
+            modsFolder = Path.Combine(appFolder, "Mods");
+            presetsFolder = Path.Combine(appFolder, "ModPresets");
+            settingsFile = Path.Combine(appFolder, "settings.json");
+            flagsFile = Path.Combine(appFolder, "FastFlags.json");
+
             Directory.CreateDirectory(appFolder);
-            Directory.CreateDirectory(ProfilesFolder);
-            Directory.CreateDirectory(ModsFolder);
-            Directory.CreateDirectory(BackupsFolder);
+            Directory.CreateDirectory(profilesFolder);
+            Directory.CreateDirectory(modsFolder);
+            Directory.CreateDirectory(presetsFolder);
 
             LoadSettings();
-            ShowHome();
+            LoadFlags();
+            BuildNavigation();
         }
 
-        // SETTINGS
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            ShowPage("Home");
+        }
+
+        // ---------------------------------------------------------
+        // NAVIGATION
+        // ---------------------------------------------------------
+
+        private void BuildNavigation()
+        {
+            NavigationHost.Children.Clear();
+
+            AddNavGroup("HOME",
+                ("⌂", "Home"),
+                ("＋", "Integrations"),
+                ("›", "Bootstrapper"),
+                ("#", "Shortcuts"));
+
+            AddNavGroup("FASTFLAGS",
+                ("P", "FastFlag Settings"),
+                ("/", "FastFlag Editor"),
+                ("=", "FastFlags Profiles"));
+
+            AddNavGroup("MODS",
+                ("_", "Mods"),
+                ("C", "Community Mods"),
+                ("=", "Preset Mods"),
+                ("O", "Mod Generator"));
+
+            AddNavGroup("ROBLOX",
+                (":", "Roblox Settings"),
+                ("^", "Roblox Optimization"));
+
+            AddNavGroup("SETTINGS",
+                ("T", "Appearance"),
+                ("⚙", "Settings"));
+        }
+
+        private void AddNavGroup(string title, params (string icon, string page)[] items)
+        {
+            var heading = new TextBlock
+            {
+                Text = title,
+                Foreground = new SolidColorBrush(Color.FromRgb(139, 139, 153)),
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(10, 17, 0, 7)
+            };
+
+            NavigationHost.Children.Add(heading);
+
+            foreach (var item in items)
+            {
+                var button = new Button
+                {
+                    Content = item.icon + "     " + item.page,
+                    Tag = item.page,
+                    Height = 38,
+                    Margin = new Thickness(0, 2, 0, 2),
+                    Padding = new Thickness(12, 0, 8, 0),
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Background = Brushes.Transparent,
+                    Foreground = new SolidColorBrush(Color.FromRgb(220, 220, 230)),
+                    BorderThickness = new Thickness(0),
+                    FontSize = 12,
+                    Cursor = System.Windows.Input.Cursors.Hand
+                };
+
+                button.Click += (_, _) => ShowPage(item.page);
+                NavigationHost.Children.Add(button);
+            }
+        }
+
+        private void ShowPage(string page)
+        {
+            if (flagsEditor != null)
+            {
+                flagsJson = flagsEditor.Text;
+                SaveFlags();
+                flagsEditor = null;
+            }
+
+            ContentHost.Children.Clear();
+            PageTitle.Text = page;
+            PageSubtitle.Text = GetSubtitle(page);
+
+            switch (page)
+            {
+                case "Home": BuildHome(); break;
+                case "Integrations": BuildIntegrations(); break;
+                case "Bootstrapper": BuildBootstrapper(); break;
+                case "Shortcuts": BuildShortcuts(); break;
+                case "FastFlag Settings": BuildFastFlagSettings(); break;
+                case "FastFlag Editor": BuildFastFlagEditor(); break;
+                case "FastFlags Profiles": BuildProfiles(); break;
+                case "Mods": BuildMods(); break;
+                case "Community Mods": BuildCommunityMods(); break;
+                case "Preset Mods": BuildPresetMods(); break;
+                case "Mod Generator": BuildModGenerator(); break;
+                case "Roblox Settings": BuildRobloxSettings(); break;
+                case "Roblox Optimization": BuildOptimization(); break;
+                case "Appearance": BuildAppearance(); break;
+                case "Settings": BuildSettings(); break;
+                default: BuildHome(); break;
+            }
+        }
+
+        private string GetSubtitle(string page)
+        {
+            return page switch
+            {
+                "Home" => "Launch Roblox your way",
+                "FastFlag Settings" => "Configure your Roblox FastFlags",
+                "FastFlag Editor" => "Edit and manage your JSON configuration",
+                "FastFlags Profiles" => "Save and load your FastFlag configurations",
+                "Mods" => "Manage your local mod files",
+                "Settings" => "Configure twi_strap",
+                "Appearance" => "Customize the launcher",
+                _ => "twi_strap configuration"
+            };
+        }
+
+        // ---------------------------------------------------------
+        // HOME
+        // ---------------------------------------------------------
+
+        private void BuildHome()
+        {
+            var layout = new Grid();
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.9, GridUnitType.Star) });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.6, GridUnitType.Star) });
+
+            var left = new StackPanel { Margin = new Thickness(0, 5, 24, 0) };
+
+            var logo = new Border
+            {
+                Width = 125,
+                Height = 125,
+                CornerRadius = new CornerRadius(25),
+                Background = Brush("#7655D9"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new TextBlock
+                {
+                    Text = "V",
+                    FontSize = 82,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.White,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+
+            left.Children.Add(logo);
+            left.Children.Add(Text("twi_strap", 27, true, "#252530", 0, 18));
+            left.Children.Add(Text("Version 1.0", 12, false, "#858591", 0, 5));
+            left.Children.Add(Text("Launch Roblox\nyour way", 18, true, "#343440", 0, 24));
+            left.Children.Add(Text("Need help or want to hang out?", 12, false, "#777783", 0, 5));
+
+            left.Children.Add(ActionButton("Open Roblox website", () =>
+                OpenUrl("https://www.roblox.com/")));
+
+            Grid.SetColumn(left, 0);
+            layout.Children.Add(left);
+
+            var right = new StackPanel();
+
+            var status = new Border
+            {
+                Background = Brushes.White,
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(16),
+                Margin = new Thickness(0, 0, 0, 15),
+                Child = new StackPanel()
+            };
+
+            ((StackPanel)status.Child).Children.Add(Text("●  Ready", 15, true, "#319B68"));
+            ((StackPanel)status.Child).Children.Add(Text(
+                FindRobloxPlayer() == null ? "Roblox installation not detected" : "Roblox installation detected",
+                11, false, "#858591", 0, 4));
+
+            right.Children.Add(status);
+
+            var launchCard = new Border
+            {
+                Background = Brush("#7655D9"),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(22),
+                Margin = new Thickness(0, 0, 0, 15),
+                Child = new StackPanel()
+            };
+
+            ((StackPanel)launchCard.Child).Children.Add(Text("Launch Roblox", 22, true, "#FFFFFF"));
+            ((StackPanel)launchCard.Child).Children.Add(Text("Jump into Roblox Player", 12, false, "#E8E1FF", 0, 5));
+
+            var launchButton = new Button
+            {
+                Content = "▶   LAUNCH ROBLOX",
+                Height = 43,
+                Margin = new Thickness(0, 18, 0, 0),
+                Background = Brushes.White,
+                Foreground = Brush("#7655D9"),
+                FontWeight = FontWeights.Bold,
+                BorderThickness = new Thickness(0),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            launchButton.Click += (_, _) => LaunchRoblox();
+            ((StackPanel)launchCard.Child).Children.Add(launchButton);
+
+            right.Children.Add(launchCard);
+
+            var cards = new Grid();
+            cards.ColumnDefinitions.Add(new ColumnDefinition());
+            cards.ColumnDefinitions.Add(new ColumnDefinition());
+
+            var settingsCard = MakeCard("⚙  Settings", "Tune twi_strap to your liking", () => ShowPage("Settings"));
+            var studioCard = MakeCard("▣  Studio", "Open Roblox Studio", LaunchStudio);
+
+            settingsCard.Margin = new Thickness(0, 0, 7, 0);
+            studioCard.Margin = new Thickness(7, 0, 0, 0);
+
+            Grid.SetColumn(studioCard, 1);
+            cards.Children.Add(settingsCard);
+            cards.Children.Add(studioCard);
+            right.Children.Add(cards);
+
+            right.Children.Add(Text(
+                "ⓘ  Roblox will open with your current configuration.",
+                11, false, "#858591", 0, 18));
+
+            Grid.SetColumn(right, 1);
+            layout.Children.Add(right);
+
+            ContentHost.Children.Add(layout);
+        }
+
+        // ---------------------------------------------------------
+        // INTEGRATIONS / BOOTSTRAPPER
+        // ---------------------------------------------------------
+
+        private void BuildIntegrations()
+        {
+            AddHeading("Connected applications");
+
+            AddInfoCard("Roblox Player",
+                FindRobloxPlayer() ?? "Not detected",
+                "Detects the installed Roblox Player executable.");
+
+            AddInfoCard("Roblox Studio",
+                FindRobloxStudio() ?? "Not detected",
+                "Detects the installed Roblox Studio executable.");
+
+            AddAction("Open Roblox website", () => OpenUrl("https://www.roblox.com/"));
+            AddAction("Open Roblox installation folder", OpenRobloxFolder);
+            AddAction("Refresh installation detection", () => ShowPage("Integrations"));
+        }
+
+        private void BuildBootstrapper()
+        {
+            AddHeading("Roblox bootstrapper");
+
+            AddInfoCard("Installation status",
+                FindRobloxPlayer() == null ? "Roblox not found" : "Roblox detected",
+                "twi_strap checks the standard local Roblox installation folders.");
+
+            AddAction("Launch Roblox Player", LaunchRoblox);
+            AddAction("Launch Roblox Studio", LaunchStudio);
+            AddAction("Open Roblox versions folder", OpenRobloxFolder);
+
+            AddNote("This page currently detects and launches the official Roblox installation. It does not replace Roblox's updater or modify its installation files.");
+        }
+
+        // ---------------------------------------------------------
+        // SHORTCUTS
+        // ---------------------------------------------------------
+
+        private void BuildShortcuts()
+        {
+            AddHeading("Your shortcuts");
+            AddNote("Add shortcuts to programs on your computer. They are saved locally by twi_strap.");
+
+            AddAction("＋  Add application shortcut", AddShortcut);
+
+            var file = Path.Combine(appFolder, "shortcuts.json");
+            var shortcuts = ReadStringList(file);
+
+            foreach (var path in shortcuts)
+            {
+                var row = MakeCard(Path.GetFileName(path), path, () =>
+                {
+                    try
+                    {
+                        if (File.Exists(path))
+                            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                        else
+                            MessageBox.Show("The selected file no longer exists.");
+                    }
+                    catch (Exception ex) { ShowError(ex); }
+                });
+
+                ContentHost.Children.Add(row);
+            }
+
+            if (shortcuts.Count == 0)
+                AddNote("No shortcuts added yet.");
+        }
+
+        private void AddShortcut()
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Choose an application",
+                Filter = "Applications (*.exe)|*.exe|All files (*.*)|*.*"
+            };
+
+            if (dialog.ShowDialog() != true) return;
+
+            var file = Path.Combine(appFolder, "shortcuts.json");
+            var list = ReadStringList(file);
+
+            if (!list.Contains(dialog.FileName))
+                list.Add(dialog.FileName);
+
+            WriteStringList(file, list);
+            ShowPage("Shortcuts");
+        }
+
+        // ---------------------------------------------------------
+        // FASTFLAGS
+        // ---------------------------------------------------------
+
+        private void BuildFastFlagSettings()
+        {
+            AddHeading("FastFlag presets");
+            AddNote("Choose a preset to place its values in your FastFlag configuration. Roblox may ignore flags that are unsupported by its current client.");
+
+            AddAction("Grey sky preset", () =>
+            {
+                flagsJson = """
+                {
+                  "FFlagDebugSkyGray": true,
+                  "FFlagDisablePostFx": true,
+                  "FFlagSkyUseRGBEEncoding": false,
+                  "FFlagCloudsReflectOnWater": false,
+                  "FFlagNewLightAttenuation": false
+                }
+                """;
+                SaveFlags();
+                ShowPage("FastFlag Editor");
+            });
+
+            AddAction("Empty configuration", () =>
+            {
+                flagsJson = "{}";
+                SaveFlags();
+                ShowPage("FastFlag Editor");
+            });
+
+            AddAction("Open FastFlag Editor", () => ShowPage("FastFlag Editor"));
+            AddAction("Open FastFlags Profiles", () => ShowPage("FastFlags Profiles"));
+
+            AddNote("Presets are configuration suggestions, not guaranteed Roblox features. Some FastFlags may be ignored or removed by Roblox.");
+        }
+
+        private void BuildFastFlagEditor()
+        {
+            AddHeading("FastFlag JSON editor");
+            AddNote("Edit your configuration below. The editor checks that the JSON is valid before applying it.");
+
+            flagsEditor = new TextBox
+            {
+                Text = flagsJson,
+                AcceptsReturn = true,
+                AcceptsTab = true,
+                TextWrapping = System.Windows.TextWrapping.NoWrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 13,
+                MinHeight = 330,
+                Padding = new Thickness(12),
+                Background = Brushes.White,
+                Foreground = Brush("#252530"),
+                BorderBrush = Brush("#DDDEE7"),
+                BorderThickness = new Thickness(1)
+            };
+
+            ContentHost.Children.Add(flagsEditor);
+
+            AddAction("＋  Add FastFlag", AddFastFlag);
+            AddAction("Import JSON", ImportFlags);
+            AddAction("Export JSON", ExportFlags);
+            AddAction("Delete all FastFlags", DeleteAllFlags);
+            AddAction("Apply configuration to Roblox", ApplyFlags);
+            AddAction("Open FastFlags Profiles", () => ShowPage("FastFlags Profiles"));
+        }
+
+        private void AddFastFlag()
+        {
+            if (flagsEditor == null) return;
+
+            var name = Ask("FastFlag name:", "NewFastFlag");
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            var value = Ask("Value (true, false, or text):", "true");
+            if (value == null) return;
+
+            try
+            {
+                var node = JsonNode.Parse(flagsEditor.Text) as JsonObject ?? new JsonObject();
+
+                JsonNode? parsedValue;
+                if (bool.TryParse(value, out var boolean))
+                    parsedValue = JsonValue.Create(boolean);
+                else if (long.TryParse(value, out var number))
+                    parsedValue = JsonValue.Create(number);
+                else
+                    parsedValue = JsonValue.Create(value);
+
+                node[name] = parsedValue;
+                flagsEditor.Text = node.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+            }
+            catch
+            {
+                MessageBox.Show("Your current JSON is invalid. Fix it before adding a FastFlag.");
+            }
+        }
+
+        private void ImportFlags()
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*"
+            };
+
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                var text = File.ReadAllText(dialog.FileName);
+                ValidateFlags(text);
+                flagsJson = text;
+                SaveFlags();
+                ShowPage("FastFlag Editor");
+            }
+            catch (Exception ex) { ShowError(ex); }
+        }
+
+        private void ExportFlags()
+        {
+            var text = flagsEditor?.Text ?? flagsJson;
+
+            try { ValidateFlags(text); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Invalid JSON");
+                return;
+            }
+
+            var dialog = new SaveFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json",
+                FileName = "FastFlags.json"
+            };
+
+            if (dialog.ShowDialog() == true)
+                File.WriteAllText(dialog.FileName, text);
+        }
+
+        private void DeleteAllFlags()
+        {
+            if (MessageBox.Show("Delete all FastFlags from this editor?",
+                "Confirm", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            if (flagsEditor != null) flagsEditor.Text = "{}";
+            flagsJson = "{}";
+            SaveFlags();
+        }
+
+        private void ApplyFlags()
+        {
+            var text = flagsEditor?.Text ?? flagsJson;
+
+            try
+            {
+                ValidateFlags(text);
+
+                var version = FindRobloxVersionFolder();
+                if (version == null)
+                {
+                    MessageBox.Show("Roblox installation was not found. Install Roblox first.");
+                    return;
+                }
+
+                var targetFolder = Path.Combine(version, "ClientSettings");
+                Directory.CreateDirectory(targetFolder);
+
+                var targetFile = Path.Combine(targetFolder, "ClientAppSettings.json");
+
+                if (File.Exists(targetFile))
+                {
+                    var backup = targetFile + ".backup-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                    File.Copy(targetFile, backup, true);
+                }
+
+                File.WriteAllText(targetFile, text);
+                flagsJson = text;
+                SaveFlags();
+
+                MessageBox.Show(
+                    "Configuration copied to Roblox ClientSettings.\n\n" +
+                    "Roblox may ignore unsupported FastFlags. A backup of the previous file was created if one existed.",
+                    "twi_strap");
+            }
+            catch (Exception ex) { ShowError(ex); }
+        }
+
+        private void ValidateFlags(string text)
+        {
+            using var document = JsonDocument.Parse(text);
+
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("The JSON root must be an object { ... }.");
+        }
+
+        // ---------------------------------------------------------
+        // FASTFLAG PROFILES
+        // ---------------------------------------------------------
+
+        private void BuildProfiles()
+        {
+            AddHeading("FastFlag profiles");
+            AddNote("Save your current JSON configuration as a profile, then load it whenever you want.");
+
+            AddAction("＋  Save current configuration as profile", SaveProfile);
+            AddAction("Import profile from JSON", ImportProfile);
+
+            var files = Directory.GetFiles(profilesFolder, "*.json");
+
+            foreach (var profile in files)
+            {
+                var name = Path.GetFileNameWithoutExtension(profile);
+
+                var card = new Border
+                {
+                    Background = Brushes.White,
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(15),
+                    Margin = new Thickness(0, 0, 0, 10)
+                };
+
+                var row = new DockPanel();
+
+                var delete = SmallButton("Delete", () =>
+                {
+                    if (MessageBox.Show("Delete profile " + name + "?", "Confirm",
+                        MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                    {
+                        File.Delete(profile);
+                        ShowPage("FastFlags Profiles");
+                    }
+                });
+
+                DockPanel.SetDock(delete, Dock.Right);
+                row.Children.Add(delete);
+
+                var load = SmallButton("Load", () =>
+                {
+                    try
+                    {
+                        var text = File.ReadAllText(profile);
+                        ValidateFlags(text);
+                        flagsJson = text;
+                        SaveFlags();
+                        ShowPage("FastFlag Editor");
+                    }
+                    catch (Exception ex) { ShowError(ex); }
+                });
+
+                DockPanel.SetDock(load, Dock.Right);
+                row.Children.Add(load);
+
+                row.Children.Add(Text(name, 14, true, "#252530"));
+                card.Child = row;
+                ContentHost.Children.Add(card);
+            }
+
+            if (files.Length == 0)
+                AddNote("You have no saved profiles yet.");
+        }
+
+        private void SaveProfile()
+        {
+            var name = Ask("Profile name:", "My profile");
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            var safeName = string.Join("_", name.Split(Path.GetInvalidFileNameChars()));
+            var text = flagsEditor?.Text ?? flagsJson;
+
+            try
+            {
+                ValidateFlags(text);
+                File.WriteAllText(Path.Combine(profilesFolder, safeName + ".json"), text);
+                MessageBox.Show("Profile saved.");
+                ShowPage("FastFlags Profiles");
+            }
+            catch (Exception ex) { ShowError(ex); }
+        }
+
+        private void ImportProfile()
+        {
+            var dialog = new OpenFileDialog { Filter = "JSON files (*.json)|*.json" };
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                var text = File.ReadAllText(dialog.FileName);
+                ValidateFlags(text);
+
+                var destination = Path.Combine(profilesFolder, Path.GetFileName(dialog.FileName));
+                File.Copy(dialog.FileName, destination, true);
+
+                MessageBox.Show("Profile imported.");
+                ShowPage("FastFlags Profiles");
+            }
+            catch (Exception ex) { ShowError(ex); }
+        }
+
+        // ---------------------------------------------------------
+        // MODS
+        // ---------------------------------------------------------
+
+        private void BuildMods()
+        {
+            AddHeading("Local mod library");
+            AddNote("This page manages files in twi_strap's own Mods folder. It does not inject files into Roblox.");
+
+            AddAction("＋  Import mod files", ImportModFiles);
+            AddAction("Open Mods folder", () => OpenFolder(modsFolder));
+            AddAction("Refresh mod list", () => ShowPage("Mods"));
+
+            var files = Directory.GetFiles(modsFolder);
+
+            foreach (var file in files)
+            {
+                AddInfoCard(Path.GetFileName(file), file, "Stored in your local twi_strap Mods folder.");
+            }
+
+            if (files.Length == 0)
+                AddNote("No local mod files have been added.");
+        }
+
+        private void ImportModFiles()
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Select mod files",
+                Multiselect = true,
+                Filter = "All files (*.*)|*.*"
+            };
+
+            if (dialog.ShowDialog() != true) return;
+
+            foreach (var file in dialog.FileNames)
+            {
+                var destination = Path.Combine(modsFolder, Path.GetFileName(file));
+                File.Copy(file, destination, true);
+            }
+
+            ShowPage("Mods");
+        }
+
+        private void BuildCommunityMods()
+        {
+            AddHeading("Community mods");
+            AddNote("This section is ready for community sources. Only add files from sources you trust.");
+
+            AddAction("Open local Mods folder", () => OpenFolder(modsFolder));
+            AddAction("Import a community mod file", ImportModFiles);
+
+            AddInfoCard("Community library",
+                "Local imports",
+                "Imported files are stored locally. Online downloads and automatic installation are not enabled in this version.");
+        }
+
+        private void BuildPresetMods()
+        {
+            AddHeading("Preset mods");
+            AddNote("Create and store preset configuration files in your local preset library.");
+
+            AddAction("＋  Create preset", CreateModPreset);
+            AddAction("Open preset folder", () => OpenFolder(presetsFolder));
+
+            foreach (var file in Directory.GetFiles(presetsFolder, "*.json"))
+            {
+                AddInfoCard(Path.GetFileNameWithoutExtension(file),
+                    file,
+                    "Saved local preset");
+            }
+        }
+
+        private void CreateModPreset()
+        {
+            var name = Ask("Preset name:", "My preset");
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            var safeName = string.Join("_", name.Split(Path.GetInvalidFileNameChars()));
+            var content = new JsonObject
+            {
+                ["name"] = name,
+                ["created"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                ["description"] = "Custom twi_strap preset"
+            };
+
+            File.WriteAllText(
+                Path.Combine(presetsFolder, safeName + ".json"),
+                content.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+            ShowPage("Preset Mods");
+        }
+
+        private void BuildModGenerator()
+        {
+            AddHeading("Mod preset generator");
+            AddNote("Generate a basic JSON preset file for your local mod collection.");
+
+            var nameBox = MakeInput("Preset name");
+            var descriptionBox = MakeInput("Description");
+
+            ContentHost.Children.Add(nameBox);
+            ContentHost.Children.Add(descriptionBox);
+
+            AddAction("Generate preset JSON", () =>
+            {
+                var name = nameBox.Text.Trim();
+                if (name.Length == 0)
+                {
+                    MessageBox.Show("Enter a preset name.");
+                    return;
+                }
+
+                var safeName = string.Join("_", name.Split(Path.GetInvalidFileNameChars()));
+
+                var data = new JsonObject
+                {
+                    ["name"] = name,
+                    ["description"] = descriptionBox.Text,
+                    ["created"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    ["files"] = new JsonArray()
+                };
+
+                File.WriteAllText(
+                    Path.Combine(presetsFolder, safeName + ".json"),
+                    data.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+                MessageBox.Show("Preset created in your local preset folder.");
+                ShowPage("Preset Mods");
+            });
+        }
+
+        // ---------------------------------------------------------
+        // ROBLOX SETTINGS / OPTIMIZATION
+        // ---------------------------------------------------------
+
+        private void BuildRobloxSettings()
+        {
+            AddHeading("Roblox installation");
+
+            AddInfoCard("Player executable",
+                FindRobloxPlayer() ?? "Not detected",
+                "Detected Roblox Player path.");
+
+            AddInfoCard("Studio executable",
+                FindRobloxStudio() ?? "Not detected",
+                "Detected Roblox Studio path.");
+
+            AddAction("Open Roblox folder", OpenRobloxFolder);
+            AddAction("Open Roblox website", () => OpenUrl("https://www.roblox.com/"));
+            AddAction("Open Roblox settings folder", OpenRobloxSettingsFolder);
+            AddAction("Launch Roblox Player", LaunchRoblox);
+            AddAction("Launch Roblox Studio", LaunchStudio);
+        }
+
+        private void BuildOptimization()
+        {
+            AddHeading("Optimization preferences");
+
+            AddNote("These are saved launcher preferences. They do not guarantee higher FPS, lower ping, or change Roblox's internal engine.");
+
+            AddToggle("Show FPS preference", "ShowFps");
+            AddToggle("Prefer lower background activity", "LowBackgroundActivity");
+            AddToggle("Keep local configuration backups", "KeepBackups");
+
+            AddAction("Open FastFlag Settings", () => ShowPage("FastFlag Settings"));
+            AddAction("Open FastFlag Editor", () => ShowPage("FastFlag Editor"));
+        }
+
+        // ---------------------------------------------------------
+        // APPEARANCE / SETTINGS
+        // ---------------------------------------------------------
+
+        private void BuildAppearance()
+        {
+            AddHeading("Appearance");
+
+            AddInfoCard("Current theme", "Light", "The current twi_strap interface theme.");
+
+            AddAction("Use light theme", () =>
+            {
+                settings["DarkTheme"] = false;
+                SaveSettings();
+                MessageBox.Show("Light theme is selected.");
+            });
+
+            AddAction("Use dark theme", () =>
+            {
+                settings["DarkTheme"] = true;
+                SaveSettings();
+                MessageBox.Show("Dark theme preference saved. Full dark theme support will be added to the interface later.");
+            });
+
+            AddNote("The light theme is currently active. The dark theme option saves your preference but is not yet applied to every control.");
+        }
+
+        private void BuildSettings()
+        {
+            AddHeading("General settings");
+
+            AddToggle("Auto-save configuration", "AutoSave");
+            AddToggle("Safe Settings", "SafeSettings");
+            AddToggle("Keep backups", "KeepBackups");
+            AddToggle("Windowed mode preference", "WindowedMode");
+
+            AddAction("Open twi_strap data folder", () => OpenFolder(appFolder));
+            AddAction("Open FastFlag profiles folder", () => OpenFolder(profilesFolder));
+            AddAction("Save settings now", SaveSettings);
+
+            AddNote("Windowed mode is currently stored as a preference. Roblox does not provide a universal supported launch switch for forcing every experience into windowed mode.");
+        }
+
+        private void AddToggle(string label, string key)
+        {
+            var check = new CheckBox
+            {
+                Content = label,
+                IsChecked = settings.TryGetValue(key, out var value) && value,
+                Foreground = Brush("#30303B"),
+                FontSize = 13,
+                Margin = new Thickness(4, 10, 4, 10)
+            };
+
+            check.Checked += (_, _) =>
+            {
+                settings[key] = true;
+                SaveSettings();
+            };
+
+            check.Unchecked += (_, _) =>
+            {
+                settings[key] = false;
+                SaveSettings();
+            };
+
+            var card = new Border
+            {
+                Background = Brushes.White,
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(15),
+                Margin = new Thickness(0, 0, 0, 8),
+                Child = check
+            };
+
+            ContentHost.Children.Add(card);
+        }
+
+        // ---------------------------------------------------------
+        // ROBLOX DETECTION AND LAUNCH
+        // ---------------------------------------------------------
+
+        private string? FindRobloxVersionFolder()
+        {
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Roblox", "Versions");
+
+            if (!Directory.Exists(root)) return null;
+
+            return Directory.GetDirectories(root)
+                .OrderByDescending(Directory.GetLastWriteTime)
+                .FirstOrDefault(folder =>
+                    File.Exists(Path.Combine(folder, "RobloxPlayerBeta.exe")));
+        }
+
+        private string? FindRobloxPlayer()
+        {
+            var version = FindRobloxVersionFolder();
+            if (version == null) return null;
+
+            var path = Path.Combine(version, "RobloxPlayerBeta.exe");
+            return File.Exists(path) ? path : null;
+        }
+
+        private string? FindRobloxStudio()
+        {
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Roblox", "Versions");
+
+            if (!Directory.Exists(root)) return null;
+
+            foreach (var folder in Directory.GetDirectories(root)
+                .OrderByDescending(Directory.GetLastWriteTime))
+            {
+                var path = Path.Combine(folder, "RobloxStudioBeta.exe");
+                if (File.Exists(path)) return path;
+            }
+
+            return null;
+        }
+
+        private void LaunchRoblox()
+        {
+            var path = FindRobloxPlayer();
+
+            if (path == null)
+            {
+                MessageBox.Show("Roblox Player was not found. Install Roblox and try again.");
+                return;
+            }
+
+            StartProgram(path);
+        }
+
+        private void LaunchStudio()
+        {
+            var path = FindRobloxStudio();
+
+            if (path == null)
+            {
+                MessageBox.Show("Roblox Studio was not found.");
+                return;
+            }
+
+            StartProgram(path);
+        }
+
+        private void StartProgram(string path)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) { ShowError(ex); }
+        }
+
+        private void OpenRobloxFolder()
+        {
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Roblox");
+
+            Directory.CreateDirectory(root);
+            OpenFolder(root);
+        }
+
+        private void OpenRobloxSettingsFolder()
+        {
+            var version = FindRobloxVersionFolder();
+
+            if (version == null)
+            {
+                MessageBox.Show("Roblox installation was not found.");
+                return;
+            }
+
+            var folder = Path.Combine(version, "ClientSettings");
+            Directory.CreateDirectory(folder);
+            OpenFolder(folder);
+        }
+
+        // ---------------------------------------------------------
+        // UI HELPERS
+        // ---------------------------------------------------------
+
+        private void AddHeading(string text)
+        {
+            ContentHost.Children.Add(Text(text, 19, true, "#292934", 0, 12));
+        }
+
+        private void AddNote(string text)
+        {
+            var card = new Border
+            {
+                Background = Brush("#ECEAF4"),
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(14),
+                Margin = new Thickness(0, 0, 0, 13),
+                Child = Text(text, 12, false, "#5D5B6B")
+            };
+
+            ContentHost.Children.Add(card);
+        }
+
+        private void AddInfoCard(string title, string value, string description)
+        {
+            var panel = new StackPanel();
+            panel.Children.Add(Text(title, 14, true, "#292934"));
+            panel.Children.Add(Text(value, 12, true, "#7655D9", 0, 5));
+            panel.Children.Add(Text(description, 11, false, "#858591", 0, 4));
+
+            ContentHost.Children.Add(new Border
+            {
+                Background = Brushes.White,
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(16),
+                Margin = new Thickness(0, 0, 0, 10),
+                Child = panel
+            });
+        }
+
+        private void AddAction(string label, Action action)
+        {
+            ContentHost.Children.Add(ActionButton(label, action));
+        }
+
+        private Button ActionButton(string label, Action action)
+        {
+            var button = new Button
+            {
+                Content = label,
+                Height = 43,
+                Padding = new Thickness(14, 0, 14, 0),
+                Margin = new Thickness(0, 0, 0, 9),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Background = Brushes.White,
+                Foreground = Brush("#343440"),
+                BorderBrush = Brush("#E3E2EA"),
+                BorderThickness = new Thickness(1),
+                FontSize = 12,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+
+            button.Click += (_, _) => action();
+            return button;
+        }
+
+        private Button SmallButton(string label, Action action)
+        {
+            var button = new Button
+            {
+                Content = label,
+                Padding = new Thickness(12, 5, 12, 5),
+                Margin = new Thickness(5, 0, 0, 0),
+                Background = Brush("#7655D9"),
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+
+            button.Click += (_, _) => action();
+            return button;
+        }
+
+        private Border MakeCard(string title, string description, Action action)
+        {
+            var panel = new StackPanel();
+            panel.Children.Add(Text(title, 15, true, "#292934"));
+            panel.Children.Add(Text(description, 11, false, "#858591", 0, 6));
+
+            var border = new Border
+            {
+                Background = Brushes.White,
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(17),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                Child = panel
+            };
+
+            border.MouseLeftButtonUp += (_, _) => action();
+            return border;
+        }
+
+        private TextBlock Text(
+            string value,
+            double size,
+            bool bold,
+            string color,
+            double left = 0,
+            double top = 0)
+        {
+            return new TextBlock
+            {
+                Text = value,
+                FontSize = size,
+                FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = Brush(color),
+                Margin = new Thickness(left, top, 0, 0),
+                TextWrapping = TextWrapping.Wrap
+            };
+        }
+
+        private TextBox MakeInput(string placeholder)
+        {
+            return new TextBox
+            {
+                Text = "",
+                ToolTip = placeholder,
+                Height = 38,
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 0, 10),
+                FontSize = 12
+            };
+        }
+
+        private SolidColorBrush Brush(string hex)
+        {
+            return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        }
+
+        // ---------------------------------------------------------
+        // FILES AND SETTINGS
+        // ---------------------------------------------------------
 
         private void LoadSettings()
         {
             try
             {
-                if (File.Exists(SettingsPath))
-                {
-                    settings =
-                        JsonSerializer.Deserialize<Dictionary<string, string>>(
-                            File.ReadAllText(SettingsPath)) ?? new();
-                }
+                if (File.Exists(settingsFile))
+                    settings = JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                        File.ReadAllText(settingsFile)) ?? new Dictionary<string, bool>();
             }
             catch
             {
-                settings = new();
+                settings = new Dictionary<string, bool>();
             }
+
+            if (!settings.ContainsKey("AutoSave")) settings["AutoSave"] = true;
+            if (!settings.ContainsKey("SafeSettings")) settings["SafeSettings"] = true;
+            if (!settings.ContainsKey("KeepBackups")) settings["KeepBackups"] = true;
         }
 
         private void SaveSettings()
         {
-            Directory.CreateDirectory(appFolder);
-
-            File.WriteAllText(
-                SettingsPath,
-                JsonSerializer.Serialize(
-                    settings,
-                    new JsonSerializerOptions { WriteIndented = true }));
+            try
+            {
+                Directory.CreateDirectory(appFolder);
+                File.WriteAllText(settingsFile,
+                    JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch (Exception ex) { ShowError(ex); }
         }
 
-        private string GetValue(string key, string fallback = "")
-        {
-            return settings.TryGetValue(key, out string? value)
-                ? value : fallback;
-        }
-
-        private bool GetBool(string key, bool fallback = false)
-        {
-            return bool.TryParse(GetValue(key), out bool result)
-                ? result : fallback;
-        }
-
-        private void SetValue(string key, string value)
-        {
-            settings[key] = value;
-            SaveSettings();
-        }
-
-        // UI HELPERS
-
-        private StackPanel NewPage(string title, string description)
-        {
-            PageContent.Children.Clear();
-
-            var root = new StackPanel();
-
-            root.Children.Add(new TextBlock
-            {
-                Text = title,
-                FontSize = 27,
-                FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
-                Margin = new Thickness(0, 0, 0, 6)
-            });
-
-            root.Children.Add(new TextBlock
-            {
-                Text = description,
-                FontSize = 13,
-                Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 0, 0, 20)
-            });
-
-            PageContent.Children.Add(new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = root
-            });
-
-            return root;
-        }
-
-        private Border MakeCard()
-        {
-            return new Border
-            {
-                Background = new SolidColorBrush(Color.FromRgb(24, 24, 24)),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(16),
-                Margin = new Thickness(0, 0, 0, 10)
-            };
-        }
-
-        private Button MakeButton(string title, RoutedEventHandler action)
-        {
-            var button = new Button
-            {
-                Content = title,
-                Background = Brushes.White,
-                Foreground = Brushes.Black,
-                BorderThickness = new Thickness(0),
-                Padding = new Thickness(16, 11, 16, 11),
-                Margin = new Thickness(0, 0, 8, 8),
-                Cursor = System.Windows.Input.Cursors.Hand
-            };
-
-            button.Click += action;
-            return button;
-        }
-
-        private void AddToggle(
-            StackPanel parent,
-            string name,
-            string description,
-            bool defaultValue = false)
-        {
-            var card = MakeCard();
-            var row = new Grid();
-
-            row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = GridLength.Auto });
-
-            var text = new StackPanel();
-
-            text.Children.Add(new TextBlock
-            {
-                Text = name,
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.SemiBold
-            });
-
-            text.Children.Add(new TextBlock
-            {
-                Text = description,
-                Foreground = Brushes.Gray,
-                FontSize = 11,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 4, 8, 0)
-            });
-
-            var check = new CheckBox
-            {
-                IsChecked = GetBool(name, defaultValue),
-                VerticalAlignment = VerticalAlignment.Center,
-                Foreground = Brushes.White
-            };
-
-            check.Checked += (_, _) => SetValue(name, "true");
-            check.Unchecked += (_, _) => SetValue(name, "false");
-
-            Grid.SetColumn(check, 1);
-
-            row.Children.Add(text);
-            row.Children.Add(check);
-
-            card.Child = row;
-            parent.Children.Add(card);
-        }
-
-        private void AddChoice(
-            StackPanel parent,
-            string name,
-            string description,
-            string[] options,
-            string defaultValue)
-        {
-            var card = MakeCard();
-            var row = new Grid();
-
-            row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(190) });
-
-            var text = new StackPanel();
-
-            text.Children.Add(new TextBlock
-            {
-                Text = name,
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.SemiBold
-            });
-
-            text.Children.Add(new TextBlock
-            {
-                Text = description,
-                Foreground = Brushes.Gray,
-                FontSize = 11,
-                TextWrapping = TextWrapping.Wrap
-            });
-
-            var combo = new ComboBox
-            {
-                ItemsSource = options,
-                SelectedItem = GetValue(name, defaultValue),
-                Background = Brushes.White,
-                Foreground = Brushes.Black,
-                Padding = new Thickness(5),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
-            combo.SelectionChanged += (_, _) =>
-            {
-                if (combo.SelectedItem is string value)
-                    SetValue(name, value);
-            };
-
-            Grid.SetColumn(combo, 1);
-
-            row.Children.Add(text);
-            row.Children.Add(combo);
-
-            card.Child = row;
-            parent.Children.Add(card);
-        }
-
-        private void AddNumber(
-            StackPanel parent,
-            string name,
-            string description,
-            string defaultValue)
-        {
-            var card = MakeCard();
-            var row = new Grid();
-
-            row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(110) });
-
-            var text = new StackPanel();
-
-            text.Children.Add(new TextBlock
-            {
-                Text = name,
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.SemiBold
-            });
-
-            text.Children.Add(new TextBlock
-            {
-                Text = description,
-                Foreground = Brushes.Gray,
-                FontSize = 11
-            });
-
-            var input = new TextBox
-            {
-                Text = GetValue(name, defaultValue),
-                Background = Brushes.Black,
-                Foreground = Brushes.White,
-                Padding = new Thickness(8),
-                VerticalContentAlignment = VerticalAlignment.Center
-            };
-
-            input.LostFocus += (_, _) =>
-            {
-                if (int.TryParse(input.Text, out int number) && number >= 0)
-                    SetValue(name, number.ToString());
-                else
-                    input.Text = GetValue(name, defaultValue);
-            };
-
-            Grid.SetColumn(input, 1);
-
-            row.Children.Add(text);
-            row.Children.Add(input);
-
-            card.Child = row;
-            parent.Children.Add(card);
-        }
-
-        // HOME
-
-        private void ShowHome()
-        {
-            var root = NewPage(
-                "TWI_STRAP SIGMA",
-                "YOUR ROBLOX LAUNCHER");
-
-            var hero = MakeCard();
-            hero.Padding = new Thickness(25);
-
-            var content = new StackPanel();
-
-            content.Children.Add(new TextBlock
-            {
-                Text = "TWI_STRAP",
-                FontSize = 34,
-                FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White
-            });
-
-            content.Children.Add(new TextBlock
-            {
-                Text = "Your Roblox. Your settings. Your experience.",
-                Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 8, 0, 20)
-            });
-
-            content.Children.Add(
-                MakeButton("LAUNCH ROBLOX", Launch_Click));
-
-            content.Children.Add(new TextBlock
-            {
-                Text = "FastFlags and backup settings can be prepared automatically before launch.",
-                Foreground = Brushes.Gray,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 12, 0, 0)
-            });
-
-            hero.Child = content;
-            root.Children.Add(hero);
-
-            var status = MakeCard();
-
-            status.Child = new TextBlock
-            {
-                Text = "TWI_STRAP SIGMA • READY",
-                Foreground = Brushes.LightGreen,
-                FontWeight = FontWeights.Bold
-            };
-
-            root.Children.Add(status);
-        }
-
-        private void Home_Click(object sender, RoutedEventArgs e)
-        {
-            ShowHome();
-        }
-
-        // ROBLOX LAUNCH
-
-        private void Launch_Click(object sender, RoutedEventArgs e)
+        private void LoadFlags()
         {
             try
             {
-                SaveSettings();
-
-                string? version = FindRobloxVersion();
-
-                if (version == null)
+                if (File.Exists(flagsFile))
                 {
-                    MessageBox.Show(
-                        "Roblox Player was not found.\n\nInstall Roblox first, then try again.",
-                        "TWI_STRAP",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-                    return;
+                    flagsJson = File.ReadAllText(flagsFile);
+                    ValidateFlags(flagsJson);
                 }
-
-                bool safeMode = GetBool("Safe Settings", true);
-                bool autoFlags = GetBool("Auto Apply FastFlags", true);
-
-                if (autoFlags &&
-                    GetFastFlagsJson().Trim() != EmptyJson)
-                {
-                    ApplyFastFlagsToRoblox(safeMode);
-                }
-
-                int activeMods = GetInstalledMods()
-                    .Count(path => File.Exists(
-                        ModEnabledPath(Path.GetFileName(path))));
-
-                string message =
-                    "TWI_STRAP prepared your launch settings.\n\n" +
-                    "FastFlags: " +
-                    (autoFlags ? "automatic mode" : "automatic mode off") +
-                    "\nActive mod packages: " + activeMods +
-                    "\n\nNote: mod packages are managed by TWI_STRAP. " +
-                    "They are not injected into the Roblox client.";
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "roblox://",
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    "Roblox launch error:\n" + ex.Message,
-                    "TWI_STRAP",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-        // GRAPHICS
-
-        private void Graphics_Click(object sender, RoutedEventArgs e)
-        {
-            var root = NewPage(
-                "Graphics Settings",
-                "Configure your Roblox graphics preferences.");
-
-            AddToggle(root, "Force LOD on Meshes",
-                "Experimental mesh setting.");
-
-            AddToggle(root, "Lighting Attenuation",
-                "Experimental lighting setting.");
-
-            AddToggle(root, "Enable GPU Light Culling",
-                "Experimental rendering setting.");
-
-            AddChoice(root, "Frame Buffer",
-                "Frame buffer option.",
-                new[] { "0", "1", "2", "3", "4" }, "4");
-
-            AddToggle(root, "High Quality Textures",
-                "Experimental texture setting.");
-
-            AddChoice(root, "Texture Quality",
-                "Texture quality level.",
-                new[] { "1", "2", "3" }, "3");
-
-            AddToggle(root, "Lower Quality Textures",
-                "Experimental texture setting.");
-
-            AddToggle(root, "No Avatar Textures",
-                "Experimental avatar texture setting.");
-
-            AddToggle(root, "ShadowMap Bias",
-                "Experimental shadow setting.");
-
-            AddNumber(root, "ShadowMap Bias Value",
-                "Shadow map bias value.", "75");
-
-            AddToggle(root, "Humanoid Outline",
-                "Experimental outline setting.");
-
-            AddToggle(root, "Draw BVH Nodes",
-                "Debug rendering option.");
-
-            AddToggle(root, "No Animations",
-                "Experimental animation option.");
-
-            AddChoice(root, "Anti-Aliasing Quality (MSAA)",
-                "Anti-aliasing setting.",
-                new[] { "0", "2", "4", "8" }, "0");
-
-            AddToggle(root, "Pause Voxelizer",
-                "Experimental voxelizer setting.");
-
-            AddToggle(root, "Gray Sky",
-                "Requests a gray sky where supported.");
-
-            AddToggle(root, "Disable Grass",
-                "Experimental grass setting.");
-
-            AddToggle(root, "Mesh Details",
-                "Experimental mesh setting.");
-
-            AddToggle(root,
-                "Preserve Rendering Quality With Display Scaling",
-                "Experimental display setting.");
-
-            AddChoice(root, "Rendering Mode",
-                "Graphics API.",
-                new[] { "Direct3D11", "Vulkan", "OpenGL" },
-                "Direct3D11");
-
-            AddToggle(root, "Override Graphics Quality Level",
-                "Enables a custom graphics quality setting.");
-
-            AddChoice(root, "Graphics Quality Level",
-                "Roblox graphics level.",
-                Enumerable.Range(1, 10).Select(x => x.ToString()).ToArray(),
-                "10");
-
-            AddToggle(root, "Lighting Technologies",
-                "Experimental lighting setting.");
-
-            AddChoice(root, "Lighting Technology",
-                "Lighting technology.",
-                new[] { "Voxel", "ShadowMap", "Future" }, "Voxel");
-
-            AddToggle(root, "Threads",
-                "Experimental thread setting.");
-
-            AddNumber(root, "Thread Count",
-                "0 means default.", "0");
-
-            AddToggle(root, "Avatar Chat Visualization",
-                "Experimental chat visualization setting.");
-
-            AddToggle(root, "HyperThreading",
-                "Experimental thread setting.");
-
-            AddToggle(root, "Smoother Terrain",
-                "Experimental terrain setting.");
-
-            AddToggle(root, "Low Quality Terrain Textures",
-                "Experimental terrain setting.");
-
-            AddChoice(root, "Terrain Texture Quality",
-                "Terrain texture quality.",
-                new[] { "4", "16", "32", "64" }, "4");
-
-            AddToggle(root, "Disable Shadows",
-                "Experimental shadow setting.");
-
-            AddToggle(root, "Low Graphics - High Render Distance",
-                "Experimental graphics setting.");
-
-            AddToggle(root, "Disable Wind",
-                "Experimental wind setting.");
-
-            AddToggle(root, "Limits Light Updates",
-                "Experimental lighting setting.");
-
-            AddToggle(root, "Disables Fade In/Out Animation",
-                "Experimental animation setting.");
-
-            AddToggle(root, "Makes Avatars Shiny",
-                "Experimental avatar rendering setting.");
-
-            AddToggle(root, "Disable PostFX",
-                "Disables post-processing where supported.");
-
-            root.Children.Add(MakeButton(
-                "SAVE GRAPHICS SETTINGS",
-                (_, _) =>
-                {
-                    SaveSettings();
-                    MessageBox.Show(
-                        "Graphics preferences saved in TWI_STRAP.\n\n" +
-                        "These preferences are not automatically converted into FastFlags.");
-                }));
-        }
-
-        // FASTFLAGS
-
-        private string GetFastFlagsJson()
-        {
-            return GetValue("FastFlagsJson", EmptyJson);
-        }
-
-        private Dictionary<string, JsonElement> ReadFastFlags()
-        {
-            using var document = JsonDocument.Parse(GetFastFlagsJson());
-
-            if (document.RootElement.ValueKind != JsonValueKind.Object)
-                throw new Exception("JSON must contain an object { }.");
-
-            var flags = new Dictionary<string, JsonElement>();
-
-            foreach (var property in document.RootElement.EnumerateObject())
-            {
-                if (string.IsNullOrWhiteSpace(property.Name))
-                    throw new Exception("A flag name cannot be empty.");
-
-                flags[property.Name] = property.Value.Clone();
-            }
-
-            return flags;
-        }
-
-        private void UpdateFastFlagsStatus()
-        {
-            if (fastFlagsStatus == null)
-                return;
-
-            try
-            {
-                var flags = ReadFastFlags();
-
-                fastFlagsStatus.Text =
-                    "Valid JSON configuration • " + flags.Count + " flags";
-
-                fastFlagsStatus.Foreground = Brushes.LightGreen;
             }
             catch
             {
-                fastFlagsStatus.Text = "No valid JSON configuration imported.";
-                fastFlagsStatus.Foreground = Brushes.Orange;
+                flagsJson = "{}";
             }
         }
 
-        private void FastFlags_Click(object sender, RoutedEventArgs e)
-        {
-            var root = NewPage(
-                "FastFlags",
-                "Import and manage your Roblox JSON configuration.");
-
-            var card = MakeCard();
-            var layout = new StackPanel();
-
-            layout.Children.Add(new TextBlock
-            {
-                Text = "ROBLOX FASTFLAGS",
-                FontSize = 18,
-                FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
-                Margin = new Thickness(0, 0, 0, 8)
-            });
-
-            layout.Children.Add(new TextBlock
-            {
-                Text = "Import a ClientAppSettings JSON file from your computer.",
-                Foreground = Brushes.Gray,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 18)
-            });
-
-            fastFlagsStatus = new TextBlock
-            {
-                FontSize = 13,
-                Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 0, 0, 18)
-            };
-
-            layout.Children.Add(fastFlagsStatus);
-
-            var buttons = new WrapPanel();
-
-            buttons.Children.Add(
-                MakeButton("IMPORT JSON", ImportFastFlags_Click));
-
-            buttons.Children.Add(
-                MakeButton("EXPORT JSON", ExportFastFlags_Click));
-
-            buttons.Children.Add(
-                MakeButton("APPLY", ApplyFastFlags_Click));
-
-            buttons.Children.Add(
-                MakeButton("RESET", ResetFastFlags_Click));
-
-            buttons.Children.Add(
-                MakeButton("RESTORE BACKUP", RestoreRobloxConfig_Click));
-
-            layout.Children.Add(buttons);
-
-            card.Child = layout;
-            root.Children.Add(card);
-
-            UpdateFastFlagsStatus();
-        }
-
-        private void ImportFastFlags_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new OpenFileDialog
-            {
-                Title = "Import FastFlags JSON",
-                Filter = "JSON files (*.json)|*.json",
-                CheckFileExists = true
-            };
-
-            if (dialog.ShowDialog() != true)
-                return;
-
-            try
-            {
-                string json = File.ReadAllText(dialog.FileName);
-
-                using var document = JsonDocument.Parse(json);
-
-                if (document.RootElement.ValueKind != JsonValueKind.Object)
-                    throw new Exception("The selected file must contain a JSON object.");
-
-                string formattedJson = JsonSerializer.Serialize(
-                    document.RootElement,
-                    new JsonSerializerOptions { WriteIndented = true });
-
-                SetValue("FastFlagsJson", formattedJson);
-                SetValue("FastFlagsFileName", Path.GetFileName(dialog.FileName));
-
-                UpdateFastFlagsStatus();
-
-                MessageBox.Show(
-                    "FastFlags imported successfully!\n\n" +
-                    Path.GetFileName(dialog.FileName));
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Import error:\n" + ex.Message);
-            }
-        }
-
-        private void ExportFastFlags_Click(object sender, RoutedEventArgs e)
+        private void SaveFlags()
         {
             try
             {
-                var flags = ReadFastFlags();
-
-                var dialog = new SaveFileDialog
-                {
-                    Title = "Export FastFlags JSON",
-                    Filter = "JSON files (*.json)|*.json",
-                    FileName = "ClientAppSettings.json"
-                };
-
-                if (dialog.ShowDialog() != true)
+                if (settings.TryGetValue("AutoSave", out var enabled) && !enabled)
                     return;
 
-                File.WriteAllText(
-                    dialog.FileName,
-                    JsonSerializer.Serialize(
-                        flags,
-                        new JsonSerializerOptions { WriteIndented = true }));
-
-                MessageBox.Show("JSON exported successfully.");
+                File.WriteAllText(flagsFile, flagsJson);
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Export error:\n" + ex.Message);
-            }
+            catch (Exception ex) { ShowError(ex); }
         }
 
-        private void ResetFastFlags_Click(object sender, RoutedEventArgs e)
-        {
-            var result = MessageBox.Show(
-                "Remove the imported FastFlags configuration from TWI_STRAP?",
-                "Reset FastFlags",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
-
-            if (result != MessageBoxResult.Yes)
-                return;
-
-            SetValue("FastFlagsJson", EmptyJson);
-            SetValue("FastFlagsFileName", "");
-
-            UpdateFastFlagsStatus();
-
-            MessageBox.Show(
-                "Imported configuration cleared from TWI_STRAP.\n" +
-                "This does not remove flags already written to Roblox.");
-        }
-
-        private string? FindRobloxVersion()
-        {
-            string versionsFolder = Path.Combine(
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData),
-                "Roblox", "Versions");
-
-            if (!Directory.Exists(versionsFolder))
-                return null;
-
-            return Directory.GetDirectories(versionsFolder)
-                .Where(path => File.Exists(
-                    Path.Combine(path, "RobloxPlayerBeta.exe")))
-                .OrderByDescending(Directory.GetLastWriteTime)
-                .FirstOrDefault();
-        }
-
-        private void ApplyFastFlags_Click(object sender, RoutedEventArgs e)
+        private List<string> ReadStringList(string path)
         {
             try
             {
-                ApplyFastFlagsToRoblox(
-                    GetBool("Safe Settings", true));
+                if (File.Exists(path))
+                    return JsonSerializer.Deserialize<List<string>>(File.ReadAllText(path)) ?? new List<string>();
+            }
+            catch { }
 
-                MessageBox.Show(
-                    "FastFlags were written to Roblox.\n\n" +
-                    "Roblox may ignore flags unsupported by its current version.");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Apply error:\n" + ex.Message);
-            }
+            return new List<string>();
         }
 
-        private void ApplyFastFlagsToRoblox(bool makeBackup)
+        private void WriteStringList(string path, List<string> values)
         {
-            var importedFlags = ReadFastFlags();
-
-            string? version = FindRobloxVersion();
-
-            if (version == null)
-                throw new Exception("Roblox Player installation was not found.");
-
-            string clientSettings = Path.Combine(version, "ClientSettings");
-            Directory.CreateDirectory(clientSettings);
-
-            string configPath = Path.Combine(
-                clientSettings, "ClientAppSettings.json");
-
-            string backupFolder = Path.Combine(
-                BackupsFolder,
-                Path.GetFileName(version));
-
-            Directory.CreateDirectory(backupFolder);
-
-            string backupPath = Path.Combine(
-                backupFolder, "ClientAppSettings.json");
-
-            string createdMarker = Path.Combine(
-                backupFolder, "created_by_twi_strap.txt");
-
-            // Back up the original file only once.
-            if (makeBackup && !File.Exists(backupPath) &&
-                !File.Exists(createdMarker))
-            {
-                if (File.Exists(configPath))
-                {
-                    File.Copy(configPath, backupPath, false);
-                }
-                else
-                {
-                    File.WriteAllText(createdMarker, "Created by TWI_STRAP");
-                }
-            }
-
-            // Merge imported flags with existing settings.
-            var mergedFlags = new Dictionary<string, JsonElement>();
-
-            if (File.Exists(configPath))
-            {
-                using var existingDocument =
-                    JsonDocument.Parse(File.ReadAllText(configPath));
-
-                if (existingDocument.RootElement.ValueKind != JsonValueKind.Object)
-                    throw new Exception(
-                        "Existing Roblox settings file is not a JSON object.");
-
-                foreach (var property in existingDocument.RootElement.EnumerateObject())
-                {
-                    mergedFlags[property.Name] = property.Value.Clone();
-                }
-            }
-
-            foreach (var flag in importedFlags)
-            {
-                mergedFlags[flag.Key] = flag.Value;
-            }
-
-            File.WriteAllText(
-                configPath,
-                JsonSerializer.Serialize(
-                    mergedFlags,
-                    new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(path,
+                JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true }));
         }
 
-        private void RestoreRobloxConfig_Click(object sender, RoutedEventArgs e)
+        private void OpenFolder(string path)
         {
             try
             {
-                string? version = FindRobloxVersion();
-
-                if (version == null)
-                    throw new Exception("Roblox Player was not found.");
-
-                string backupFolder = Path.Combine(
-                    BackupsFolder,
-                    Path.GetFileName(version));
-
-                string backupPath = Path.Combine(
-                    backupFolder, "ClientAppSettings.json");
-
-                string createdMarker = Path.Combine(
-                    backupFolder, "created_by_twi_strap.txt");
-
-                string configPath = Path.Combine(
-                    version, "ClientSettings", "ClientAppSettings.json");
-
-                if (File.Exists(backupPath))
-                {
-                    File.Copy(backupPath, configPath, true);
-                }
-                else if (File.Exists(createdMarker))
-                {
-                    if (File.Exists(configPath))
-                        File.Delete(configPath);
-                }
-                else
-                {
-                    throw new Exception(
-                        "No TWI_STRAP backup was found for this Roblox version.");
-                }
-
-                MessageBox.Show(
-                    "Roblox configuration backup restored.");
+                Directory.CreateDirectory(path);
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Restore error:\n" + ex.Message);
-            }
+            catch (Exception ex) { ShowError(ex); }
         }
 
-        // MODS
-
-        private string ModEnabledPath(string modName)
+        private void OpenUrl(string url)
         {
-            return Path.Combine(ModsFolder, modName + ".enabled");
-        }
-
-        private string[] GetInstalledMods()
-        {
-            Directory.CreateDirectory(ModsFolder);
-
-            return Directory.GetDirectories(ModsFolder)
-                .Where(path =>
-                    !Path.GetFileName(path).StartsWith("_"))
-                .OrderBy(path => Path.GetFileName(path))
-                .ToArray();
-        }
-
-        private void RefreshMods(StackPanel root)
-        {
-            root.Children.Clear();
-
-            var header = MakeCard();
-            var headerPanel = new StackPanel();
-
-            headerPanel.Children.Add(new TextBlock
-            {
-                Text = "MOD MANAGER",
-                FontSize = 19,
-                FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White
-            });
-
-            headerPanel.Children.Add(new TextBlock
-            {
-                Text = "Import and organize your mod packages.",
-                Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 6, 0, 14)
-            });
-
-            var buttons = new WrapPanel();
-
-            buttons.Children.Add(MakeButton(
-                "IMPORT ZIP",
-                (_, _) => ImportMod(root)));
-
-            buttons.Children.Add(MakeButton(
-                "OPEN MODS FOLDER",
-                (_, _) =>
-                {
-                    Directory.CreateDirectory(ModsFolder);
-
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = ModsFolder,
-                        UseShellExecute = true
-                    });
-                }));
-
-            headerPanel.Children.Add(buttons);
-
-            modsStatus = new TextBlock
-            {
-                Text = "Supported package files: images, audio and fonts.",
-                Foreground = Brushes.Gray,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 8, 0, 0)
-            };
-
-            headerPanel.Children.Add(modsStatus);
-
-            header.Child = headerPanel;
-            root.Children.Add(header);
-
-            var mods = GetInstalledMods();
-
-            if (mods.Length == 0)
-            {
-                var empty = MakeCard();
-
-                empty.Child = new TextBlock
-                {
-                    Text = "NO MODS INSTALLED\n\nImport a ZIP package to get started.",
-                    Foreground = Brushes.Gray,
-                    FontSize = 14,
-                    TextAlignment = TextAlignment.Center,
-                    Margin = new Thickness(15)
-                };
-
-                root.Children.Add(empty);
-                return;
-            }
-
-            foreach (string folder in mods)
-            {
-                string modName = Path.GetFileName(folder);
-                bool enabled = File.Exists(ModEnabledPath(modName));
-
-                var card = MakeCard();
-                var grid = new Grid();
-
-                grid.ColumnDefinitions.Add(new ColumnDefinition());
-                grid.ColumnDefinitions.Add(
-                    new ColumnDefinition { Width = GridLength.Auto });
-
-                var info = new StackPanel();
-
-                info.Children.Add(new TextBlock
-                {
-                    Text = modName,
-                    Foreground = Brushes.White,
-                    FontWeight = FontWeights.Bold,
-                    FontSize = 15
-                });
-
-                info.Children.Add(new TextBlock
-                {
-                    Text = enabled ? "ENABLED" : "DISABLED",
-                    Foreground = enabled
-                        ? Brushes.LightGreen
-                        : Brushes.Gray,
-                    FontSize = 11,
-                    Margin = new Thickness(0, 5, 0, 0)
-                });
-
-                var actions = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-
-                actions.Children.Add(MakeButton(
-                    enabled ? "DISABLE" : "ENABLE",
-                    (_, _) =>
-                    {
-                        string marker = ModEnabledPath(modName);
-
-                        if (File.Exists(marker))
-                            File.Delete(marker);
-                        else
-                            File.WriteAllText(marker, "enabled");
-
-                        RefreshMods(root);
-                    }));
-
-                actions.Children.Add(MakeButton(
-                    "DELETE",
-                    (_, _) =>
-                    {
-                        var answer = MessageBox.Show(
-                            "Delete mod package " + modName + "?",
-                            "Delete Mod",
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Warning);
-
-                        if (answer != MessageBoxResult.Yes)
-                            return;
-
-                        try
-                        {
-                            Directory.Delete(folder, true);
-
-                            string marker = ModEnabledPath(modName);
-
-                            if (File.Exists(marker))
-                                File.Delete(marker);
-
-                            RefreshMods(root);
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show(
-                                "Could not delete mod:\n" + ex.Message);
-                        }
-                    }));
-
-                Grid.SetColumn(actions, 1);
-
-                grid.Children.Add(info);
-                grid.Children.Add(actions);
-
-                card.Child = grid;
-                root.Children.Add(card);
-            }
-        }
-
-        private void ImportMod(StackPanel root)
-        {
-            var dialog = new OpenFileDialog
-            {
-                Title = "Import TWI_STRAP Mod",
-                Filter = "ZIP mod packages (*.zip)|*.zip",
-                CheckFileExists = true
-            };
-
-            if (dialog.ShowDialog() != true)
-                return;
-
-            string modName = SafeFileName(
-                Path.GetFileNameWithoutExtension(dialog.FileName));
-
-            if (string.IsNullOrWhiteSpace(modName))
-            {
-                MessageBox.Show("Invalid mod name.");
-                return;
-            }
-
-            string destination = Path.Combine(ModsFolder, modName);
-
-            if (Directory.Exists(destination))
-            {
-                MessageBox.Show(
-                    "A mod with this name is already installed.");
-                return;
-            }
-
-            string temporary = Path.Combine(
-                ModsFolder, "_import_" + Guid.NewGuid().ToString("N"));
-
             try
             {
-                Directory.CreateDirectory(temporary);
-
-                int extractedFiles = 0;
-                long totalBytes = 0;
-
-                using (var archive = ZipFile.OpenRead(dialog.FileName))
-                {
-                    if (archive.Entries.Count > 2000)
-                        throw new Exception("ZIP contains too many entries.");
-
-                    foreach (var entry in archive.Entries)
-                    {
-                        if (string.IsNullOrEmpty(entry.Name))
-                            continue;
-
-                        string extension =
-                            Path.GetExtension(entry.Name).ToLowerInvariant();
-
-                        if (!AllowedModExtensions.Contains(extension))
-                            continue;
-
-                        totalBytes += entry.Length;
-
-                        if (totalBytes > 250L * 1024 * 1024)
-                            throw new Exception(
-                                "Mod package is larger than 250 MB.");
-
-                        string target = Path.GetFullPath(
-                            Path.Combine(temporary, entry.FullName));
-
-                        string rootPath = Path.GetFullPath(temporary)
-                            + Path.DirectorySeparatorChar;
-
-                        if (!target.StartsWith(
-                            rootPath,
-                            StringComparison.OrdinalIgnoreCase))
-                        {
-                            throw new Exception(
-                                "The ZIP contains an unsafe file path.");
-                        }
-
-                        Directory.CreateDirectory(
-                            Path.GetDirectoryName(target)!);
-
-                        entry.ExtractToFile(target, false);
-                        extractedFiles++;
-                    }
-                }
-
-                if (extractedFiles == 0)
-                {
-                    throw new Exception(
-                        "No supported image, audio or font files were found.");
-                }
-
-                Directory.Move(temporary, destination);
-
-                MessageBox.Show(
-                    "Mod package imported!\n\n" +
-                    modName +
-                    "\nFiles: " + extractedFiles +
-                    "\n\nThe package is stored in TWI_STRAP. " +
-                    "It is not automatically installed into Roblox.");
-
-                RefreshMods(root);
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Mod import error:\n" + ex.Message);
-
-                if (Directory.Exists(temporary))
-                {
-                    try
-                    {
-                        Directory.Delete(temporary, true);
-                    }
-                    catch { }
-                }
-            }
+            catch (Exception ex) { ShowError(ex); }
         }
 
-        private void Mods_Click(object sender, RoutedEventArgs e)
+        private string? Ask(string title, string defaultValue)
         {
-            var root = NewPage(
-                "Mods",
-                "TWI_STRAP SIGMA • MOD MANAGER");
-
-            RefreshMods(root);
-        }
-
-        // PROFILES
-
-        private void Profiles_Click(object sender, RoutedEventArgs e)
-        {
-            var root = NewPage(
-                "Profiles",
-                "Save and load your TWI_STRAP configurations.");
-
-            var card = MakeCard();
-            var layout = new StackPanel();
-
-            var nameInput = new TextBox
+            var dialog = new Window
             {
-                Text = "My Profile",
-                Background = Brushes.Black,
-                Foreground = Brushes.White,
-                Padding = new Thickness(10),
-                Margin = new Thickness(0, 0, 0, 12)
+                Title = "twi_strap",
+                Width = 380,
+                Height = 165,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this,
+                ResizeMode = ResizeMode.NoResize,
+                Background = Brushes.White
             };
 
-            layout.Children.Add(new TextBlock
+            var panel = new StackPanel { Margin = new Thickness(18) };
+            panel.Children.Add(Text(title, 13, true, "#292934"));
+
+            var input = new TextBox
             {
-                Text = "PROFILE NAME",
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.Bold,
-                Margin = new Thickness(0, 0, 0, 8)
-            });
+                Text = defaultValue,
+                Height = 32,
+                Margin = new Thickness(0, 12, 0, 12),
+                Padding = new Thickness(7)
+            };
 
-            layout.Children.Add(nameInput);
+            panel.Children.Add(input);
 
-            layout.Children.Add(MakeButton(
-                "SAVE PROFILE",
-                (_, _) =>
-                {
-                    try
-                    {
-                        string name = SafeFileName(nameInput.Text);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
 
-                        if (string.IsNullOrWhiteSpace(name))
-                            throw new Exception("Enter a profile name.");
+            string? result = null;
 
-                        Directory.CreateDirectory(ProfilesFolder);
+            var ok = SmallButton("OK", () => { result = input.Text; dialog.DialogResult = true; });
+            var cancel = SmallButton("Cancel", () => dialog.DialogResult = false);
 
-                        File.WriteAllText(
-                            Path.Combine(ProfilesFolder, name + ".json"),
-                            JsonSerializer.Serialize(
-                                settings,
-                                new JsonSerializerOptions { WriteIndented = true }));
+            buttons.Children.Add(cancel);
+            buttons.Children.Add(ok);
+            panel.Children.Add(buttons);
 
-                        MessageBox.Show("Profile saved successfully.");
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(ex.Message);
-                    }
-                }));
-
-            layout.Children.Add(MakeButton(
-                "LOAD PROFILE",
-                (_, _) =>
-                {
-                    var dialog = new OpenFileDialog
-                    {
-                        Title = "Load TWI_STRAP Profile",
-                        Filter = "Profile JSON (*.json)|*.json",
-                        InitialDirectory = ProfilesFolder
-                    };
-
-                    if (dialog.ShowDialog() != true)
-                        return;
-
-                    try
-                    {
-                        settings =
-                            JsonSerializer.Deserialize<Dictionary<string, string>>(
-                                File.ReadAllText(dialog.FileName)) ?? new();
-
-                        SaveSettings();
-
-                        MessageBox.Show(
-                            "Profile loaded successfully.\n" +
-                            "Some settings may require reopening their page.");
-
-                        ShowHome();
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("Profile error:\n" + ex.Message);
-                    }
-                }));
-
-            layout.Children.Add(MakeButton(
-                "OPEN PROFILES FOLDER",
-                (_, _) =>
-                {
-                    Directory.CreateDirectory(ProfilesFolder);
-
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = ProfilesFolder,
-                        UseShellExecute = true
-                    });
-                }));
-
-            card.Child = layout;
-            root.Children.Add(card);
+            dialog.Content = panel;
+            return dialog.ShowDialog() == true ? result : null;
         }
 
-        private string SafeFileName(string name)
+        private void ShowError(Exception ex)
         {
-            foreach (char c in Path.GetInvalidFileNameChars())
-                name = name.Replace(c, '_');
-
-            return name.Trim();
+            MessageBox.Show(ex.Message, "twi_strap error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
-        // APPLICATION SETTINGS
+        // ---------------------------------------------------------
+        // WINDOW BUTTONS
+        // ---------------------------------------------------------
 
-        private void Appearance_Click(object sender, RoutedEventArgs e)
+        private void Minimize_Click(object sender, RoutedEventArgs e)
         {
-            var root = NewPage(
-                "Settings",
-                "TWI_STRAP SIGMA application settings.");
+            WindowState = WindowState.Minimized;
+        }
 
-            AddToggle(root,
-                "Auto Apply FastFlags",
-                "Apply your imported FastFlags before Roblox starts.",
-                true);
-
-            AddToggle(root,
-                "Safe Settings",
-                "Create a backup before changing Roblox configuration.",
-                true);
-
-            AddToggle(root,
-                "Auto Save",
-                "Save TWI_STRAP settings automatically.",
-                true);
-
-            var card = MakeCard();
-            var layout = new StackPanel();
-
-            layout.Children.Add(new TextBlock
-            {
-                Text = "BLACK & WHITE THEME",
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.Bold
-            });
-
-            layout.Children.Add(new TextBlock
-            {
-                Text = "TWI_STRAP SIGMA • v1.1",
-                Foreground = Brushes.Gray,
-                Margin = new Thickness(0, 8, 0, 15)
-            });
-
-            layout.Children.Add(new TextBlock
-            {
-                Text = "Mods are stored and managed by TWI_STRAP. " +
-                       "This version does not inject files into Roblox.",
-                Foreground = Brushes.Gray,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 12)
-            });
-
-            layout.Children.Add(MakeButton(
-                "OPEN APP DATA FOLDER",
-                (_, _) =>
-                {
-                    Directory.CreateDirectory(appFolder);
-
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = appFolder,
-                        UseShellExecute = true
-                    });
-                }));
-
-            card.Child = layout;
-            root.Children.Add(card);
+        private void Close_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
         }
     }
 }
