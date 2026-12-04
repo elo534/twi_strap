@@ -5,18 +5,35 @@
         Width="1250" Height="800"
         MinWidth="1000" MinHeight="650"
         WindowStartupLocation="CenterScreen"
-        Background="#F5F5F8"
+        Background="#09090C"
         Loaded="Window_Loaded">
 
     <Window.Resources>
         <Style x:Key="TopButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#252530"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize" Value="17"/>
             <Setter Property="Width" Value="42"/>
             <Setter Property="Height" Value="38"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="7">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#292930"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
@@ -28,30 +45,36 @@
 
         <!-- TOP BAR -->
         <Border Grid.Row="0"
-                Background="#FFFFFF"
-                BorderBrush="#E7E7ED"
+                Background="#101014"
+                BorderBrush="#292930"
                 BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
 
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center"
                             Margin="20,0">
-                    <Border Width="30" Height="30"
-                            Background="#7655D9"
-                            CornerRadius="9">
-                        <TextBlock Text="M"
-                                   Foreground="White"
-                                   FontSize="18"
-                                   FontWeight="Bold"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"/>
-                    </Border>
+
+                    <!-- Monochrome Roblox-style logo -->
+                    <Grid Width="30" Height="30">
+                        <Border Width="23" Height="23"
+                                Background="White"
+                                CornerRadius="3"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <RotateTransform Angle="45"/>
+                            </Border.RenderTransform>
+                            <Border Width="9" Height="9"
+                                    Background="#101014"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
 
                     <TextBlock Text="twi_strap"
-                               Margin="11,0,0,0"
-                               FontSize="17"
+                               Margin="12,0,0,0"
+                               FontSize="18"
                                FontWeight="Bold"
-                               Foreground="#22222D"
+                               Foreground="#FFFFFF"
                                VerticalAlignment="Center"/>
                 </StackPanel>
 
@@ -76,7 +99,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- SIDEBAR -->
-            <Border Grid.Column="0" Background="#191920">
+            <Border Grid.Column="0" Background="#09090C">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="NavigationHost"
                                 Margin="12,18,12,18"/>
@@ -84,15 +107,16 @@
             </Border>
 
             <!-- PAGE AREA -->
-            <Grid Grid.Column="1" Background="#F5F5F8">
+            <Grid Grid.Column="1" Background="#0D0D12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="82"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
+                <!-- PAGE HEADER -->
                 <Border Grid.Row="0"
-                        Background="#FFFFFF"
-                        BorderBrush="#E7E7ED"
+                        Background="#111116"
+                        BorderBrush="#292930"
                         BorderThickness="0,0,0,1">
                     <StackPanel VerticalAlignment="Center"
                                 Margin="28,0">
@@ -100,15 +124,16 @@
                                    Text="Home"
                                    FontSize="23"
                                    FontWeight="Bold"
-                                   Foreground="#252530"/>
+                                   Foreground="#FFFFFF"/>
                         <TextBlock x:Name="PageSubtitle"
                                    Text="Launch Roblox your way"
                                    FontSize="12"
-                                   Foreground="#888894"
+                                   Foreground="#92929E"
                                    Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
 
+                <!-- CONTENT -->
                 <ScrollViewer Grid.Row="1"
                               VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="ContentHost"
