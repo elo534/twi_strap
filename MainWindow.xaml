@@ -2,303 +2,880 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="twi_strap"
-        Width="1100"
-        Height="720"
-        MinWidth="900"
-        MinHeight="600"
+        Width="1120" Height="740"
+        MinWidth="950" MinHeight="620"
         WindowStartupLocation="CenterScreen"
-        Background="#FFFFFF"
-        Foreground="#171717">
+        Background="#F4F4F7"
+        Foreground="#17171D">
 
     <Window.Resources>
-        <Style x:Key="NavButton" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#555555"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="16,12"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="0,3"/>
-        </Style>
-
-        <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="Background" Value="#171717"/>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#202027"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="22,13"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="Margin" Value="0,5,0,5"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
     </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="235"/>
+            <ColumnDefinition Width="225"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- SIDEBAR -->
-        <Border Grid.Column="0"
-                Background="#F8F8F8"
-                BorderBrush="#EEEEEE"
-                BorderThickness="0,0,1,0">
-
+        <Border Grid.Column="0" Background="#17171D">
             <DockPanel Margin="18">
-
                 <StackPanel DockPanel.Dock="Top">
-
-                    <StackPanel Orientation="Horizontal"
-                                Margin="4,12,0,35">
-
-                        <Image Source="Assets/twi_strap_logo.png"
-                               Width="42"
-                               Height="42"
-                               Stretch="Uniform"/>
-
-                        <StackPanel VerticalAlignment="Center"
-                                    Margin="11,0,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,30">
+                        <Border Width="38" Height="38"
+                                Background="#8D70E8"
+                                CornerRadius="11">
+                            <TextBlock Text="t"
+                                       FontSize="26"
+                                       FontWeight="Bold"
+                                       Foreground="White"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="11,1,0,0">
                             <TextBlock Text="twi_strap"
+                                       Foreground="White"
                                        FontSize="20"
                                        FontWeight="Bold"/>
                             <TextBlock Text="ROBLOX LAUNCHER"
-                                       FontSize="9"
-                                       Foreground="#999999"
-                                       FontWeight="Bold"/>
+                                       Foreground="#898994"
+                                       FontSize="9"/>
                         </StackPanel>
                     </StackPanel>
 
                     <TextBlock Text="MENU"
+                               Foreground="#777783"
                                FontSize="10"
-                               Foreground="#AAAAAA"
                                FontWeight="Bold"
-                               Margin="12,0,0,10"/>
+                               Margin="4,0,0,10"/>
 
-                    <Button Content="⌂    Home"
-                            Style="{StaticResource NavButton}"
-                            Background="#EEEEEE"
-                            Foreground="#171717"
-                            Click="Home_Click"/>
-
-                    <Button Content="▤    Graphics"
-                            Style="{StaticResource NavButton}"
-                            Click="Graphics_Click"/>
-
-                    <Button Content="⚙    FastFlags"
-                            Style="{StaticResource NavButton}"
-                            Click="FastFlags_Click"/>
-
-                    <Button Content="⚙    Settings"
-                            Style="{StaticResource NavButton}"
-                            Click="Settings_Click"/>
-
+                    <Button Content="⌂    Home" Click="Home_Click"/>
+                    <Button Content="▧    Graphics" Click="Graphics_Click"/>
+                    <Button Content="⚑    FastFlags" Click="FastFlags_Click"/>
+                    <Button Content="⚙    Settings" Click="Settings_Click"/>
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom"
-                            Margin="0,0,0,8">
-
-                    <Border Background="#EEEEEE"
-                            CornerRadius="10"
-                            Padding="13">
-
-                        <StackPanel>
-                            <TextBlock Text="twi_strap"
-                                       FontWeight="Bold"
-                                       FontSize="13"/>
-                            <TextBlock Text="Your Roblox launcher"
-                                       Foreground="#888888"
-                                       FontSize="11"
-                                       Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="VERSION 1.0"
-                               Foreground="#AAAAAA"
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Height="1" Background="#34343D" Margin="0,12"/>
+                    <TextBlock Text="twi_strap"
+                               Foreground="#777783"
+                               FontSize="11"/>
+                    <TextBlock Text="Your Roblox launcher"
+                               Foreground="#777783"
                                FontSize="10"
-                               Margin="12,15,0,0"/>
+                               Margin="0,3,0,0"/>
                 </StackPanel>
-
             </DockPanel>
         </Border>
 
-        <!-- MAIN CONTENT -->
-        <ScrollViewer Grid.Column="1"
-                      VerticalScrollBarVisibility="Auto">
+        <Grid Grid.Column="1" Margin="30">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-            <StackPanel Margin="42,35,42,35">
-
+            <StackPanel Grid.Row="0" Margin="0,0,0,22">
                 <TextBlock x:Name="PageTitle"
                            Text="Home"
-                           FontSize="28"
+                           FontSize="29"
                            FontWeight="Bold"/>
-
                 <TextBlock x:Name="PageSubtitle"
-                           Text="Welcome back to twi_strap."
+                           Text="Welcome to twi_strap"
+                           Foreground="#777783"
                            FontSize="13"
-                           Foreground="#888888"
-                           Margin="0,7,0,30"/>
-
-                <!-- HOME -->
-                <StackPanel x:Name="HomePanel">
-
-                    <Border Background="#F7F7F7"
-                            CornerRadius="15"
-                            Padding="27"
-                            Margin="0,0,0,22">
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="180"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="READY TO PLAY?"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="#A18A32"/>
-
-                                <TextBlock Text="Launch Roblox."
-                                           FontSize="30"
-                                           FontWeight="Bold"
-                                           Margin="0,12,0,5"/>
-
-                                <TextBlock Text="Start Roblox directly from twi_strap."
-                                           FontSize="13"
-                                           Foreground="#777777"
-                                           Margin="0,0,0,22"/>
-
-                                <Button Content="▶   Launch Roblox"
-                                        Style="{StaticResource ActionButton}"
-                                        HorizontalAlignment="Left"
-                                        Click="LaunchRoblox_Click"/>
-                            </StackPanel>
-
-                            <Image Grid.Column="1"
-                                   Source="Assets/twi_strap_logo.png"
-                                   Width="145"
-                                   Height="145"
-                                   Stretch="Uniform"
-                                   VerticalAlignment="Center"/>
-                        </Grid>
-                    </Border>
-
-                    <TextBlock Text="QUICK ACCESS"
-                               FontSize="11"
-                               FontWeight="Bold"
-                               Foreground="#999999"
-                               Margin="0,0,0,13"/>
-
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0"
-                                Background="#FAFAFA"
-                                BorderBrush="#EEEEEE"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                Margin="0,0,9,0">
-
-                            <StackPanel>
-                                <TextBlock Text="◈"
-                                           FontSize="25"/>
-                                <TextBlock Text="Graphics"
-                                           FontWeight="Bold"
-                                           FontSize="16"
-                                           Margin="0,12,0,5"/>
-                                <TextBlock Text="Manage your graphics settings."
-                                           Foreground="#888888"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"/>
-                                <Button Content="Open Graphics →"
-                                        Style="{StaticResource NavButton}"
-                                        Margin="-16,12,0,0"
-                                        Click="Graphics_Click"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Grid.Column="1"
-                                Background="#FAFAFA"
-                                BorderBrush="#EEEEEE"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                Margin="9,0,0,0">
-
-                            <StackPanel>
-                                <TextBlock Text="⚙"
-                                           FontSize="25"/>
-                                <TextBlock Text="Roblox Studio"
-                                           FontWeight="Bold"
-                                           FontSize="16"
-                                           Margin="0,12,0,5"/>
-                                <TextBlock Text="Open Roblox Studio."
-                                           Foreground="#888888"
-                                           FontSize="12"/>
-                                <Button Content="Open Studio →"
-                                        Style="{StaticResource NavButton}"
-                                        Margin="-16,12,0,0"
-                                        Click="OpenStudio_Click"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-
-                    <Border Background="#FFFDF5"
-                            BorderBrush="#F0E7C8"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="19"
-                            Margin="0,22,0,0">
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel>
-                                <TextBlock Text="JOIN OUR COMMUNITY"
-                                           FontWeight="Bold"
-                                           FontSize="13"/>
-                                <TextBlock Text="Get updates and news about twi_strap."
-                                           FontSize="12"
-                                           Foreground="#888888"
-                                           Margin="0,5,0,0"/>
-                            </StackPanel>
-
-                            <Button Grid.Column="1"
-                                    Content="Discord →"
-                                    Style="{StaticResource ActionButton}"
-                                    Padding="17,10"
-                                    Click="Discord_Click"/>
-                        </Grid>
-                    </Border>
-
-                </StackPanel>
-
-                <!-- OTHER PAGES -->
-                <StackPanel x:Name="OtherPanel"
-                            Visibility="Collapsed">
-
-                    <Border Background="#F8F8F8"
-                            CornerRadius="12"
-                            Padding="25">
-
-                        <TextBlock x:Name="PageDescription"
-                                   Text=""
-                                   FontSize="14"
-                                   Foreground="#555555"
-                                   TextWrapping="Wrap"/>
-                    </Border>
-
-                </StackPanel>
-
+                           Margin="0,5,0,0"/>
             </StackPanel>
-        </ScrollViewer>
+
+            <Border Grid.Row="1"
+                    Background="White"
+                    CornerRadius="15"
+                    Padding="24">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="ContentHost"/>
+                </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </Window>
+
+
+==================== MainWindow.xaml.cs ====================
+
+using Microsoft.Win32;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace TwiStrap
+{
+    public partial class MainWindow : Window
+    {
+        private readonly string appFolder =
+            Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData),
+                "twi_strap");
+
+        private readonly string settingsFile;
+        private readonly string flagsFile;
+        private readonly string backupsFolder;
+
+        private Dictionary<string, bool> settings = new();
+        private TextBox? flagsEditor;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+
+            settingsFile = Path.Combine(appFolder, "settings.json");
+            flagsFile = Path.Combine(appFolder, "ClientAppSettings.json");
+            backupsFolder = Path.Combine(appFolder, "Backups");
+
+            Directory.CreateDirectory(appFolder);
+            Directory.CreateDirectory(backupsFolder);
+
+            LoadSettings();
+            Home_Click(this, new RoutedEventArgs());
+        }
+
+        // ---------- GENERAL UI ----------
+
+        private void SetPage(string title, string subtitle)
+        {
+            PageTitle.Text = title;
+            PageSubtitle.Text = subtitle;
+            ContentHost.Children.Clear();
+        }
+
+        private TextBlock MakeText(string text, int size = 14,
+            bool bold = false, string color = "#202027")
+        {
+            return new TextBlock
+            {
+                Text = text,
+                FontSize = size,
+                FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = new SolidColorBrush(
+                    (Color)ColorConverter.ConvertFromString(color)!),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 5, 0, 5)
+            };
+        }
+
+        private Button MakeButton(string text, Action action)
+        {
+            var button = new Button
+            {
+                Content = text,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                MinWidth = 145
+            };
+
+            button.Click += (_, _) => action();
+            return button;
+        }
+
+        private Border MakeCard(params UIElement[] elements)
+        {
+            var panel = new StackPanel();
+
+            foreach (var element in elements)
+                panel.Children.Add(element);
+
+            return new Border
+            {
+                Background = new SolidColorBrush(
+                    (Color)ColorConverter.ConvertFromString("#F5F5F8")!),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(17),
+                Margin = new Thickness(0, 8, 0, 8),
+                Child = panel
+            };
+        }
+
+        private void AddSection(string title, string description)
+        {
+            ContentHost.Children.Add(MakeText(title, 19, true));
+            ContentHost.Children.Add(MakeText(description, 12, false, "#777783"));
+        }
+
+        // ---------- HOME ----------
+
+        private void Home_Click(object sender, RoutedEventArgs e)
+        {
+            SetPage("Home", "Welcome to your Roblox launcher.");
+
+            ContentHost.Children.Add(MakeCard(
+                MakeText("Welcome to twi_strap", 24, true),
+                MakeText("Your own Roblox launcher.", 14, false, "#777783"),
+                MakeButton("LAUNCH ROBLOX", LaunchRoblox)
+            ));
+
+            AddSection("Quick access", "Open your most-used sections.");
+
+            ContentHost.Children.Add(MakeCard(
+                MakeButton("Graphics settings", () =>
+                    Graphics_Click(this, new RoutedEventArgs())),
+                MakeButton("FastFlags manager", () =>
+                    FastFlags_Click(this, new RoutedEventArgs())),
+                MakeButton("Launcher settings", () =>
+                    Settings_Click(this, new RoutedEventArgs()))
+            ));
+
+            ContentHost.Children.Add(MakeCard(
+                MakeText("Roblox Studio", 18, true),
+                MakeText("Open Roblox Studio if it is installed."),
+                MakeButton("OPEN STUDIO", OpenStudio)
+            ));
+        }
+
+        // ---------- ROBLOX LAUNCH ----------
+
+        private void LaunchRoblox()
+        {
+            try
+            {
+                string? playerPath = FindRobloxExecutable(
+                    "RobloxPlayerBeta.exe");
+
+                if (playerPath == null)
+                {
+                    MessageBox.Show(
+                        "Roblox Player was not found. Install Roblox first.",
+                        "twi_strap",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                    return;
+                }
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = playerPath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not launch Roblox:\n" + ex.Message);
+            }
+        }
+
+        private void LaunchRoblox_Click(object sender, RoutedEventArgs e)
+        {
+            LaunchRoblox();
+        }
+
+        private void Launch_Click(object sender, RoutedEventArgs e)
+        {
+            LaunchRoblox();
+        }
+
+        private string? FindRobloxExecutable(string fileName)
+        {
+            string versionsFolder = Path.Combine(
+                Environment.GetFolderPath(
+                    Environment.SpecialFolder.LocalApplicationData),
+                "Roblox", "Versions");
+
+            if (!Directory.Exists(versionsFolder))
+                return null;
+
+            return Directory.GetDirectories(versionsFolder)
+                .Select(folder => Path.Combine(folder, fileName))
+                .Where(File.Exists)
+                .OrderByDescending(File.GetLastWriteTime)
+                .FirstOrDefault();
+        }
+
+        private void OpenStudio()
+        {
+            string? studioPath = FindRobloxExecutable(
+                "RobloxStudioBeta.exe");
+
+            if (studioPath == null)
+            {
+                MessageBox.Show("Roblox Studio was not found.");
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = studioPath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not open Studio:\n" + ex.Message);
+            }
+        }
+
+        private void OpenStudio_Click(object sender, RoutedEventArgs e)
+        {
+            OpenStudio();
+        }
+
+        // ---------- GRAPHICS ----------
+
+        private void Graphics_Click(object sender, RoutedEventArgs e)
+        {
+            SetPage("Graphics", "Local launcher preferences.");
+
+            ContentHost.Children.Add(MakeText(
+                "Graphics preferences", 21, true));
+
+            ContentHost.Children.Add(MakeText(
+                "These options are saved by twi_strap. They do not automatically change Roblox graphics unless a matching Roblox setting is added.",
+                12, false, "#777783"));
+
+            AddToggle("Low graphics preference", "LowGraphics");
+            AddToggle("Disable launcher animations", "DisableAnimations");
+            AddToggle("Remember graphics preferences", "RememberGraphics");
+
+            ContentHost.Children.Add(MakeButton(
+                "SAVE SETTINGS", SaveSettings));
+        }
+
+        // ---------- FASTFLAGS ----------
+
+        private void FastFlags_Click(object sender, RoutedEventArgs e)
+        {
+            SetPage("FastFlags", "Import, edit, export and apply your JSON.");
+
+            AddSection("ClientAppSettings.json",
+                "Manage your Roblox FastFlags configuration.");
+
+            flagsEditor = new TextBox
+            {
+                AcceptsReturn = true,
+                AcceptsTab = true,
+                TextWrapping = TextWrapping.NoWrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 13,
+                MinHeight = 300,
+                Padding = new Thickness(12),
+                Background = new SolidColorBrush(
+                    (Color)ColorConverter.ConvertFromString("#17171D")!),
+                Foreground = Brushes.White,
+                Text = LoadFlagsText()
+            };
+
+            ContentHost.Children.Add(flagsEditor);
+
+            ContentHost.Children.Add(MakeCard(
+                MakeButton("IMPORT JSON", ImportFlags),
+                MakeButton("EXPORT JSON", ExportFlags),
+                MakeButton("ADD FLAG", AddFlag),
+                MakeButton("DELETE ALL", ClearFlags),
+                MakeButton("APPLY TO ROBLOX", ApplyFlags),
+                MakeButton("RESTORE LAST BACKUP", RestoreBackup)
+            ));
+        }
+
+        private string LoadFlagsText()
+        {
+            if (File.Exists(flagsFile))
+                return File.ReadAllText(flagsFile);
+
+            return "{\n  \n}";
+        }
+
+        private JsonObject? ValidateFlags(string json)
+        {
+            try
+            {
+                JsonNode? node = JsonNode.Parse(json);
+
+                if (node is not JsonObject obj)
+                {
+                    MessageBox.Show(
+                        "The JSON must contain an object, for example { }.");
+                    return null;
+                }
+
+                if (obj.Count > 200)
+                {
+                    MessageBox.Show(
+                        "Safe Settings: maximum 200 FastFlags per file.");
+                    return null;
+                }
+
+                return obj;
+            }
+            catch (JsonException ex)
+            {
+                MessageBox.Show("Invalid JSON:\n" + ex.Message);
+                return null;
+            }
+        }
+
+        private void ImportFlags()
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                string json = File.ReadAllText(dialog.FileName);
+
+                if (ValidateFlags(json) == null)
+                    return;
+
+                if (flagsEditor != null)
+                    flagsEditor.Text = json;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Import failed:\n" + ex.Message);
+            }
+        }
+
+        private void ExportFlags()
+        {
+            if (flagsEditor == null)
+                return;
+
+            if (ValidateFlags(flagsEditor.Text) == null)
+                return;
+
+            var dialog = new SaveFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json",
+                FileName = "ClientAppSettings.json"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                File.WriteAllText(dialog.FileName,
+                    FormatJson(flagsEditor.Text));
+
+                MessageBox.Show("JSON exported successfully.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Export failed:\n" + ex.Message);
+            }
+        }
+
+        private string FormatJson(string json)
+        {
+            JsonNode? node = JsonNode.Parse(json);
+
+            return node?.ToJsonString(new JsonSerializerOptions
+            {
+                WriteIndented = true
+            }) ?? "{}";
+        }
+
+        private void ClearFlags()
+        {
+            if (flagsEditor == null)
+                return;
+
+            var result = MessageBox.Show(
+                "Delete all flags from the editor?",
+                "Confirm",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (result == MessageBoxResult.Yes)
+                flagsEditor.Text = "{\n}";
+        }
+
+        private void AddFlag()
+        {
+            if (flagsEditor == null)
+                return;
+
+            var key = Prompt("Enter the FastFlag name:");
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            var value = Prompt(
+                "Enter the value as JSON (examples: true, false, 60, \"text\"):");
+
+            if (string.IsNullOrWhiteSpace(value))
+                return;
+
+            JsonObject? obj = ValidateFlags(flagsEditor.Text);
+            if (obj == null)
+                return;
+
+            try
+            {
+                JsonNode? parsedValue = JsonNode.Parse(value);
+                obj[key] = parsedValue?.DeepClone();
+
+                flagsEditor.Text = obj.ToJsonString(
+                    new JsonSerializerOptions { WriteIndented = true });
+            }
+            catch (JsonException)
+            {
+                MessageBox.Show(
+                    "Invalid value. Use true, false, a number, or a quoted string.");
+            }
+        }
+
+        private string? Prompt(string message)
+        {
+            var window = new Window
+            {
+                Title = "twi_strap",
+                Width = 430,
+                Height = 180,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this,
+                ResizeMode = ResizeMode.NoResize,
+                Background = Brushes.White
+            };
+
+            var panel = new StackPanel { Margin = new Thickness(18) };
+            var label = MakeText(message, 13, true);
+            var input = new TextBox
+            {
+                Margin = new Thickness(0, 10, 0, 10),
+                Padding = new Thickness(7)
+            };
+
+            string? answer = null;
+
+            var confirm = MakeButton("CONFIRM", () =>
+            {
+                answer = input.Text;
+                window.DialogResult = true;
+                window.Close();
+            });
+
+            panel.Children.Add(label);
+            panel.Children.Add(input);
+            panel.Children.Add(confirm);
+            window.Content = panel;
+
+            return window.ShowDialog() == true ? answer : null;
+        }
+
+        private void ApplyFlags()
+        {
+            if (flagsEditor == null)
+                return;
+
+            JsonObject? obj = ValidateFlags(flagsEditor.Text);
+            if (obj == null)
+                return;
+
+            string? clientSettings = FindRobloxClientSettings();
+
+            if (clientSettings == null)
+            {
+                MessageBox.Show(
+                    "Roblox installation was not found. Install Roblox Player first.");
+                return;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(
+                    Path.GetDirectoryName(clientSettings)!);
+
+                if (File.Exists(clientSettings))
+                {
+                    string backupName = "ClientAppSettings_" +
+                        DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".json";
+
+                    File.Copy(clientSettings,
+                        Path.Combine(backupsFolder, backupName), true);
+                }
+
+                File.WriteAllText(clientSettings,
+                    obj.ToJsonString(new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    }));
+
+                File.WriteAllText(flagsFile,
+                    obj.ToJsonString(new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    }));
+
+                MessageBox.Show(
+                    "FastFlags JSON applied. A backup was created if an old file existed.\n\nSome flags may be ignored by Roblox.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not apply FastFlags:\n" + ex.Message);
+            }
+        }
+
+        private string? FindRobloxClientSettings()
+        {
+            string versionsFolder = Path.Combine(
+                Environment.GetFolderPath(
+                    Environment.SpecialFolder.LocalApplicationData),
+                "Roblox", "Versions");
+
+            if (!Directory.Exists(versionsFolder))
+                return null;
+
+            var version = Directory.GetDirectories(versionsFolder)
+                .Where(folder =>
+                    File.Exists(Path.Combine(folder, "RobloxPlayerBeta.exe")))
+                .OrderByDescending(Directory.GetLastWriteTime)
+                .FirstOrDefault();
+
+            if (version == null)
+                return null;
+
+            return Path.Combine(version,
+                "ClientSettings", "ClientAppSettings.json");
+        }
+
+        private void RestoreBackup()
+        {
+            string? clientSettings = FindRobloxClientSettings();
+
+            if (clientSettings == null)
+            {
+                MessageBox.Show("Roblox installation was not found.");
+                return;
+            }
+
+            string? backup = Directory.GetFiles(backupsFolder, "*.json")
+                .OrderByDescending(File.GetLastWriteTime)
+                .FirstOrDefault();
+
+            if (backup == null)
+            {
+                MessageBox.Show("No backup was found.");
+                return;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(
+                    Path.GetDirectoryName(clientSettings)!);
+
+                File.Copy(backup, clientSettings, true);
+
+                if (flagsEditor != null)
+                    flagsEditor.Text = File.ReadAllText(backup);
+
+                MessageBox.Show("Last backup restored.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Restore failed:\n" + ex.Message);
+            }
+        }
+
+        // ---------- SETTINGS ----------
+
+        private void Settings_Click(object sender, RoutedEventArgs e)
+        {
+            SetPage("Settings", "Configure your twi_strap launcher.");
+
+            AddSection("Launcher settings",
+                "These settings are stored locally on your PC.");
+
+            AddToggle("Auto-save settings", "AutoSave");
+            AddToggle("Safe Settings", "SafeSettings");
+            AddToggle("Remember last page", "RememberLastPage");
+
+            ContentHost.Children.Add(MakeButton(
+                "SAVE SETTINGS", SaveSettings));
+
+            ContentHost.Children.Add(MakeButton(
+                "OPEN DATA FOLDER", OpenDataFolder));
+        }
+
+        private void AddToggle(string label, string key)
+        {
+            bool current = settings.TryGetValue(key, out bool value)
+                && value;
+
+            var check = new CheckBox
+            {
+                Content = label,
+                IsChecked = current,
+                FontSize = 14,
+                Margin = new Thickness(0, 10, 0, 10)
+            };
+
+            check.Checked += (_, _) =>
+            {
+                settings[key] = true;
+                if (settings.GetValueOrDefault("AutoSave", true))
+                    SaveSettings();
+            };
+
+            check.Unchecked += (_, _) =>
+            {
+                settings[key] = false;
+                if (settings.GetValueOrDefault("AutoSave", true))
+                    SaveSettings();
+            };
+
+            ContentHost.Children.Add(check);
+        }
+
+        private void LoadSettings()
+        {
+            try
+            {
+                if (File.Exists(settingsFile))
+                {
+                    settings = JsonSerializer.Deserialize<
+                        Dictionary<string, bool>>(
+                        File.ReadAllText(settingsFile)) ?? new();
+                }
+            }
+            catch
+            {
+                settings = new();
+            }
+
+            if (!settings.ContainsKey("AutoSave"))
+                settings["AutoSave"] = true;
+
+            if (!settings.ContainsKey("SafeSettings"))
+                settings["SafeSettings"] = true;
+        }
+
+        private void SaveSettings()
+        {
+            try
+            {
+                File.WriteAllText(settingsFile,
+                    JsonSerializer.Serialize(settings,
+                        new JsonSerializerOptions
+                        {
+                            WriteIndented = true
+                        }));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not save settings:\n" + ex.Message);
+            }
+        }
+
+        private void OpenDataFolder()
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = appFolder,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
+        }
+    }
+}
+
+
+==================== App.xaml ====================
+
+<Application x:Class="TwiStrap.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+    </Application.Resources>
+</Application>
+
+
+==================== App.xaml.cs ====================
+
+using System.Windows;
+
+namespace TwiStrap
+{
+    public partial class App : Application
+    {
+    }
+}
+
+
+==================== TwiStrap.csproj ====================
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>twi_strap</AssemblyName>
+    <RootNamespace>TwiStrap</RootNamespace>
+  </PropertyGroup>
+
+</Project>
+
+
+==================== .github/workflows/build.yml ====================
+
+name: Build twi_strap
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows EXE
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build twi_strap
+        run: dotnet publish TwiStrap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: twi_strap-windows
+          path: bin/Release/net9.0-windows/win-x64/publish/
+          if-no-files-found: error
