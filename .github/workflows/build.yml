@@ -1,4 +1,3 @@
-
 name: Build twi_strap
 
 on:
@@ -8,7 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -27,9 +26,12 @@ jobs:
       - name: Build twi_strap
         run: dotnet publish TwiStrap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 
-      - name: Upload application
-        uses: actions/upload-artifact@v4
+      - name: Publish EXE to GitHub Releases
+        uses: softprops/action-gh-release@v3
         with:
-          name: twi_strap-win-x64
-          path: bin/Release/net9.0-windows/win-x64/publish/
-          if-no-files-found: error
+          tag_name: latest
+          name: TWI_STRAP Latest Build
+          target_commitish: ${{ github.sha }}
+          body: Latest version of TWI_STRAP.
+          files: bin/Release/net9.0-windows/win-x64/publish/twi_strap.exe
+          fail_on_unmatched_files: true
