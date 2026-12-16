@@ -1152,6 +1152,78 @@ namespace TwiStrap
             }
         }
 
+
+        // ==========================================
+        // XAML NAVIGATION EVENT HANDLERS
+        // These handlers keep the buttons in MainWindow.xaml
+        // connected to the same navigation system as the sidebar.
+        // ==========================================
+
+        private void FastFlags_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("FastFlag Settings");
+        }
+
+        private void FastFlagEditor_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("FastFlag Editor");
+        }
+
+        private void Profiles_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("FastFlag Profiles");
+        }
+
+        private void Mods_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("My Mods");
+        }
+
+        private void MyMods_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("My Mods");
+        }
+
+        private void PresetMods_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Preset Mods");
+        }
+
+        private void CommunityMods_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Community Mods");
+        }
+
+        private void ModGenerator_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Mod Generator");
+        }
+
+        private void RobloxManager_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Roblox Manager");
+        }
+
+        private void RobloxSettings_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Roblox Settings");
+        }
+
+        private void Optimization_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Roblox Optimization");
+        }
+
+        private void Appearance_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Appearance");
+        }
+
+        private void GeneralSettings_Click(object sender, RoutedEventArgs e)
+        {
+            ShowSettingsPage("Settings");
+        }
+
         private void OpenFileOrFolder(string path)
         {
             if (File.Exists(path))
