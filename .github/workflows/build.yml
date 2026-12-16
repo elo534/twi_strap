@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Windows EXE
+    name: Build Windows ZIP
     runs-on: windows-latest
 
     steps:
@@ -23,15 +23,26 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
-      - name: Build twi_strap
+      - name: Publish twi_strap
         run: dotnet publish TwiStrap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 
-      - name: Publish EXE to GitHub Releases
+      - name: Create ZIP package
+        shell: pwsh
+        run: Compress-Archive -Path "bin/Release/net9.0-windows/win-x64/publish/*" -DestinationPath "twi_strap-win-x64.zip" -Force
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: twi_strap-win-x64
+          path: twi_strap-win-x64.zip
+          if-no-files-found: error
+
+      - name: Publish ZIP to GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: TWI_STRAP Latest Build
           target_commitish: ${{ github.sha }}
-          body: Latest version of TWI_STRAP.
-          files: bin/Release/net9.0-windows/win-x64/publish/twi_strap.exe
+          body: Latest Windows ZIP package of TWI_STRAP.
+          files: twi_strap-win-x64.zip
           fail_on_unmatched_files: true
