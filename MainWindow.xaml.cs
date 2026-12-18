@@ -40,7 +40,9 @@ namespace TwiStrap
                     ImportFromJsonString(json, clearExisting: true);
                     return;
                 }
-                catch { }
+                catch
+                {
+                }
             }
             LoadTwistedPreset();
         }
@@ -77,7 +79,9 @@ namespace TwiStrap
         private void UpdateFlagCounter()
         {
             if (FlagCountText != null)
+            {
                 FlagCountText.Text = $"Flags added: {Flags.Count}";
+            }
         }
 
         private void Nav_Checked(object sender, RoutedEventArgs e)
@@ -130,7 +134,7 @@ namespace TwiStrap
                         return;
                     }
                 }
-                MessageBox.Show($"Nie znaleziono {exeName} w folderze Roblox\\Versions. Zainstaluj Robloxa.", "twi_strap", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show($"Nie znaleziono {exeName} w folderze Roblox\Versions. Zainstaluj Robloxa.", "twi_strap", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
@@ -211,7 +215,10 @@ namespace TwiStrap
         private void DeleteSelectedFlag_Click(object sender, RoutedEventArgs e)
         {
             var selected = FlagsGrid.SelectedItems.Cast<FastFlagItem>().ToList();
-            foreach (var item in selected) Flags.Remove(item);
+            foreach (var item in selected)
+            {
+                Flags.Remove(item);
+            }
             UpdateFlagCounter();
         }
 
@@ -237,73 +244,84 @@ namespace TwiStrap
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Niepoprawny format JSON w schowku:\n{ex.Message}", "Błąd importu", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show($"Niepoprawny format JSON w schowku:
+{ex.Message}", "Błąd importu", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
-Używaj kodu z rozwagą.
-}
-private void ImportJsonFile_Click(object sender, RoutedEventArgs e)
-{
-var dlg = new OpenFileDialog { Filter = "Pliki JSON (.json)|.json|Wszystkie pliki (.)|." };
-if (dlg.ShowDialog() == true)
-{
-try
-{
-ImportFromJsonString(File.ReadAllText(dlg.FileName), clearExisting: false);
-MessageBox.Show("Zaimportowano flagi z pliku!", "twi_strap", MessageBoxButton.OK, MessageBoxImage.Information);
-}
-catch (Exception ex)
-{
-MessageBox.Show($"Błąd odczytu pliku JSON:\n{ex.Message}", "Błąd importu", MessageBoxButton.OK, MessageBoxImage.Warning);
-}
-}
-}
-private void ImportFromJsonString(string json, bool clearExisting)
-{
-var dict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
-if (dict == null) return;
-if (clearExisting) Flags.Clear();
-foreach (var kv in dict)
-{
-AddOrUpdateFlag(kv.Key, kv.Value.ToString(), "Imported");
-}
-}
-private string BuildJsonFromFlags()
-{
-var dict = new Dictionary<string, object>();
-foreach (var f in Flags)
-{
-if (string.IsNullOrWhiteSpace(f.Name)) continue;
-if (bool.TryParse(f.Value, out bool bVal)) dict[f.Name] = bVal;
-else if (int.TryParse(f.Value, out int iVal)) dict[f.Name] = iVal;
-else dict[f.Name] = f.Value;
-}
-return JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true });
-}
-private void ExportJsonFile_Click(object sender, RoutedEventArgs e)
-{
-var dlg = new SaveFileDialog { Filter = "Pliki JSON (.json)|.json", FileName = "twi_strap_flags.json" };
-if (dlg.ShowDialog() == true)
-{
-File.WriteAllText(dlg.FileName, BuildJsonFromFlags());
-StatusText.Text = "Wyeksportowano JSON";
-}
-}
-private void CopyJsonClipboard_Click(object sender, RoutedEventArgs e)
-{
-Clipboard.SetText(BuildJsonFromFlags());
-StatusText.Text = "Skopiowano JSON do schowka";
-}
-private void OpenAbout_Click(object sender, RoutedEventArgs e)
-{
-MessageBox.Show("twi_strap v1.5.0\nDedykowany bootstrapper z obsługą FastFlagów dla gry Twisted.", "About twi_strap", MessageBoxButton.OK, MessageBoxImage.Information);
-}
-private void OpenDiscord_Click(object sender, RoutedEventArgs e)
-{
-Process.Start(new ProcessStartInfo("https://discord.com") { UseShellExecute = true });
-}
-private void OpenWiki_Click(object sender, RoutedEventArgs e)
-{
-Process.Start(new ProcessStartInfo("https://github.com") { UseShellExecute = true });
-}
-}
+        }
+
+        private void ImportJsonFile_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog { Filter = "Pliki JSON (*.json)|*.json|Wszystkie pliki (*.*)|*.*" };
+            if (dlg.ShowDialog() == true)
+            {
+                try
+                {
+                    ImportFromJsonString(File.ReadAllText(dlg.FileName), clearExisting: false);
+                    MessageBox.Show("Zaimportowano flagi z pliku!", "twi_strap", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Błąd odczytu pliku JSON:
+{ex.Message}", "Błąd importu", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+        }
+
+        private void ImportFromJsonString(string json, bool clearExisting)
+        {
+            var dict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
+            if (dict == null) return;
+
+            if (clearExisting) Flags.Clear();
+            foreach (var kv in dict)
+            {
+                AddOrUpdateFlag(kv.Key, kv.Value.ToString(), "Imported");
+            }
+        }
+
+        private string BuildJsonFromFlags()
+        {
+            var dict = new Dictionary<string, object>();
+            foreach (var f in Flags)
+            {
+                if (string.IsNullOrWhiteSpace(f.Name)) continue;
+                if (bool.TryParse(f.Value, out bool bVal)) dict[f.Name] = bVal;
+                else if (int.TryParse(f.Value, out int iVal)) dict[f.Name] = iVal;
+                else dict[f.Name] = f.Value;
+            }
+            return JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true });
+        }
+
+        private void ExportJsonFile_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SaveFileDialog { Filter = "Pliki JSON (*.json)|*.json", FileName = "twi_strap_flags.json" };
+            if (dlg.ShowDialog() == true)
+            {
+                File.WriteAllText(dlg.FileName, BuildJsonFromFlags());
+                StatusText.Text = "Wyeksportowano JSON";
+            }
+        }
+
+        private void CopyJsonClipboard_Click(object sender, RoutedEventArgs e)
+        {
+            Clipboard.SetText(BuildJsonFromFlags());
+            StatusText.Text = "Skopiowano JSON do schowka";
+        }
+
+        private void OpenAbout_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("twi_strap v1.5.0
+Dedykowany bootstrapper z obsługą FastFlagów dla gry Twisted.", "About twi_strap", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void OpenDiscord_Click(object sender, RoutedEventArgs e)
+        {
+            Process.Start(new ProcessStartInfo("https://discord.com") { UseShellExecute = true });
+        }
+
+        private void OpenWiki_Click(object sender, RoutedEventArgs e)
+        {
+            Process.Start(new ProcessStartInfo("https://github.com") { UseShellExecute = true });
+        }
+    }
 }
