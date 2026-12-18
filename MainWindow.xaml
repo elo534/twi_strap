@@ -16,6 +16,7 @@
         <SolidColorBrush x:Key="Panel" Color="#191919"/>
         <SolidColorBrush x:Key="Line" Color="#303030"/>
         <SolidColorBrush x:Key="Muted" Color="#999999"/>
+        <SolidColorBrush x:Key="Accent" Color="#8170D8"/>
 
         <Style x:Key="CardButton" TargetType="Button">
             <Setter Property="Background" Value="#191919"/>
@@ -38,8 +39,41 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Card" Property="Background" Value="#252525"/>
-                                <Setter TargetName="Card" Property="BorderBrush" Value="#555555"/>
+                                <Setter TargetName="Card"
+                                        Property="Background"
+                                        Value="#252525"/>
+                                <Setter TargetName="Card"
+                                        Property="BorderBrush"
+                                        Value="#8170D8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NavigationButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#DDDDDD"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="NavBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="NavBorder"
+                                        Property="Background"
+                                        Value="#29243D"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -54,24 +88,38 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="#151515"
-                BorderBrush="#303030" BorderThickness="0,0,0,1">
+        <!-- TOP BAR -->
+        <Border Grid.Row="0"
+                Background="#151515"
+                BorderBrush="#303030"
+                BorderThickness="0,0,0,1">
             <Grid Margin="22,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center">
                     <Image Source="pack://application:,,,/twi_strap.ico"
-                           Width="30" Height="30" Margin="0,0,12,0"/>
-                    <TextBlock Text="TWI_STRAP" FontSize="18"
-                               FontWeight="Bold" VerticalAlignment="Center"/>
-                    <TextBlock Text="SIGMA" FontSize="10"
-                               Foreground="#999999" Margin="9,3,0,0"
+                           Width="30"
+                           Height="30"
+                           Margin="0,0,12,0"/>
+                    <TextBlock Text="TWI_STRAP"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text="SIGMA"
+                               FontSize="10"
+                               Foreground="#999999"
+                               Margin="9,3,0,0"
                                VerticalAlignment="Center"/>
                 </StackPanel>
-                <TextBlock Text="v1.0" HorizontalAlignment="Right"
-                           VerticalAlignment="Center" Foreground="#888888"/>
+
+                <TextBlock Text="v1.0"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Foreground="#888888"/>
             </Grid>
         </Border>
 
         <Grid Grid.Row="1">
+
             <!-- HOME -->
             <Grid x:Name="HomePage" Margin="38,25">
                 <Grid.ColumnDefinitions>
@@ -79,48 +127,76 @@
                     <ColumnDefinition Width="1.3*"/>
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" VerticalAlignment="Center"
+                <StackPanel Grid.Column="0"
+                            VerticalAlignment="Center"
                             Margin="10,0,30,0">
+
                     <Image Source="pack://application:,,,/twi_strap.ico"
-                           Width="115" Height="115"
-                           HorizontalAlignment="Left" Margin="0,0,0,20"/>
-                    <TextBlock Text="twi_strap" FontSize="36"
+                           Width="115"
+                           Height="115"
+                           HorizontalAlignment="Left"
+                           Margin="0,0,0,20"/>
+
+                    <TextBlock Text="twi_strap"
+                               FontSize="36"
                                FontWeight="Bold"/>
+
                     <TextBlock Text="Your Roblox. Your launcher."
-                               Foreground="#999999" FontSize="14"
+                               Foreground="#999999"
+                               FontSize="14"
                                Margin="0,8,0,28"/>
 
-                    <Border Background="#191919" BorderBrush="#303030"
-                            BorderThickness="1" CornerRadius="9" Padding="15">
+                    <Border Background="#191919"
+                            BorderBrush="#303030"
+                            BorderThickness="1"
+                            CornerRadius="9"
+                            Padding="15">
                         <StackPanel>
-                            <TextBlock Text="SYSTEM STATUS" FontSize="11"
-                                       FontWeight="Bold" Foreground="#888888"/>
+                            <TextBlock Text="SYSTEM STATUS"
+                                       FontSize="11"
+                                       FontWeight="Bold"
+                                       Foreground="#888888"/>
                             <TextBlock Text="TWI_STRAP SIGMA is ready"
-                                       Margin="0,8,0,0" FontSize="14"/>
+                                       Margin="0,8,0,0"
+                                       FontSize="14"/>
                         </StackPanel>
                     </Border>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,25,0,0">
-                        <Button Content="About" Click="About_Click"
-                                Background="Transparent" Foreground="#BBBBBB"
-                                BorderThickness="0" Padding="0,5"/>
-                        <TextBlock Text="  •  " Foreground="#555555"
+                    <StackPanel Orientation="Horizontal"
+                                Margin="0,25,0,0">
+                        <Button Content="About"
+                                Click="About_Click"
+                                Background="Transparent"
+                                Foreground="#BBBBBB"
+                                BorderThickness="0"
+                                Padding="0,5"/>
+                        <TextBlock Text="  •  "
+                                   Foreground="#555555"
                                    VerticalAlignment="Center"/>
-                        <Button Content="Discord" Click="Discord_Click"
-                                Background="Transparent" Foreground="#BBBBBB"
-                                BorderThickness="0" Padding="0,5"/>
+                        <Button Content="Discord"
+                                Click="Discord_Click"
+                                Background="Transparent"
+                                Foreground="#BBBBBB"
+                                BorderThickness="0"
+                                Padding="0,5"/>
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <Button Style="{StaticResource CardButton}" Height="120"
+                <StackPanel Grid.Column="1"
+                            VerticalAlignment="Center">
+
+                    <Button Style="{StaticResource CardButton}"
+                            Height="120"
                             Click="LaunchRoblox_Click">
                         <StackPanel>
                             <TextBlock Text="▶" FontSize="30"/>
-                            <TextBlock Text="Launch Roblox" FontSize="22"
-                                       FontWeight="Bold" Margin="0,8,0,0"/>
+                            <TextBlock Text="Launch Roblox"
+                                       FontSize="22"
+                                       FontWeight="Bold"
+                                       Margin="0,8,0,0"/>
                             <TextBlock Text="Start Roblox Player"
-                                       Foreground="#999999" FontSize="12"/>
+                                       Foreground="#999999"
+                                       FontSize="12"/>
                         </StackPanel>
                     </Button>
 
@@ -129,32 +205,46 @@
                             <ColumnDefinition/>
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
-                        <Button Style="{StaticResource CardButton}" Height="105"
-                                Margin="0,0,7,0" Click="Settings_Click">
+
+                        <Button Style="{StaticResource CardButton}"
+                                Height="105"
+                                Margin="0,0,7,0"
+                                Click="Settings_Click">
                             <StackPanel>
                                 <TextBlock Text="⚙" FontSize="27"/>
-                                <TextBlock Text="Settings" FontSize="17"
-                                           FontWeight="Bold" Margin="0,8,0,0"/>
+                                <TextBlock Text="Settings"
+                                           FontSize="17"
+                                           FontWeight="Bold"
+                                           Margin="0,8,0,0"/>
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="1" Style="{StaticResource CardButton}"
-                                Height="105" Margin="7,0,0,0"
+
+                        <Button Grid.Column="1"
+                                Style="{StaticResource CardButton}"
+                                Height="105"
+                                Margin="7,0,0,0"
                                 Click="Studio_Click">
                             <StackPanel>
                                 <TextBlock Text="▣" FontSize="27"/>
-                                <TextBlock Text="Studio" FontSize="17"
-                                           FontWeight="Bold" Margin="0,8,0,0"/>
+                                <TextBlock Text="Studio"
+                                           FontSize="17"
+                                           FontWeight="Bold"
+                                           Margin="0,8,0,0"/>
                             </StackPanel>
                         </Button>
                     </Grid>
 
-                    <Button Style="{StaticResource CardButton}" Height="75"
-                            Margin="0,14,0,0" Click="Help_Click">
+                    <Button Style="{StaticResource CardButton}"
+                            Height="75"
+                            Margin="0,14,0,0"
+                            Click="Help_Click">
                         <StackPanel>
                             <TextBlock Text="Having an issue?"
-                                       FontSize="16" FontWeight="Bold"/>
+                                       FontSize="16"
+                                       FontWeight="Bold"/>
                             <TextBlock Text="Help and project information"
-                                       FontSize="12" Foreground="#999999"
+                                       FontSize="12"
+                                       Foreground="#999999"
                                        Margin="0,5,0,0"/>
                         </StackPanel>
                     </Button>
@@ -162,48 +252,73 @@
             </Grid>
 
             <!-- SETTINGS -->
-            <Grid x:Name="SettingsPage" Visibility="Collapsed">
+            <Grid x:Name="SettingsPage"
+                  Visibility="Collapsed">
+
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="235"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Background="#090909"
-                        BorderBrush="#303030" BorderThickness="0,0,1,0">
+                <!-- SIDEBAR -->
+                <Border Grid.Column="0"
+                        Background="#090909"
+                        BorderBrush="#303030"
+                        BorderThickness="0,0,1,0">
+
                     <DockPanel>
-                        <Button DockPanel.Dock="Bottom" Content="←  BACK HOME"
-                                Click="BackHome_Click" Height="48"
-                                Background="#191919" Foreground="White"
-                                BorderBrush="#303030" Margin="10"/>
+                        <Button DockPanel.Dock="Bottom"
+                                Content="←  BACK HOME"
+                                Click="BackHome_Click"
+                                Height="48"
+                                Background="#191919"
+                                Foreground="White"
+                                BorderBrush="#303030"
+                                Margin="10"/>
+
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="SettingsNavigation"
-                                        Margin="12,12,12,12"/>
+                                        Margin="12"/>
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Column="1" Background="#101010">
+                <!-- CONTENT -->
+                <Grid Grid.Column="1"
+                      Background="#101010">
+
                     <Grid.RowDefinitions>
                         <RowDefinition Height="82"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="#151515"
-                            BorderBrush="#303030" BorderThickness="0,0,0,1">
-                        <StackPanel VerticalAlignment="Center" Margin="25,0">
-                            <TextBlock x:Name="SettingsTitle" Text="Settings"
-                                       FontSize="22" FontWeight="Bold"/>
+                    <Border Grid.Row="0"
+                            Background="#151515"
+                            BorderBrush="#303030"
+                            BorderThickness="0,0,0,1">
+
+                        <StackPanel VerticalAlignment="Center"
+                                    Margin="25,0">
+                            <TextBlock x:Name="SettingsTitle"
+                                       Text="Settings"
+                                       FontSize="22"
+                                       FontWeight="Bold"/>
+
                             <TextBlock x:Name="SettingsSubtitle"
                                        Text="TWI_STRAP SIGMA"
-                                       Foreground="#999999" FontSize="12"
+                                       Foreground="#999999"
+                                       FontSize="12"
                                        Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
 
                     <ScrollViewer Grid.Row="1"
-                                  VerticalScrollBarVisibility="Auto">
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+
                         <StackPanel x:Name="SettingsContent"
-                                    Margin="25" MaxWidth="900"
+                                    Margin="25"
+                                    MaxWidth="900"
                                     HorizontalAlignment="Stretch"/>
                     </ScrollViewer>
                 </Grid>
