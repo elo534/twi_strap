@@ -3,7 +3,6 @@
              xmlns:x="http://microsoft.com"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- Styl kafelków i kart -->
         <Style x:Key="CardStyle" TargetType="Border">
             <Setter Property="Background" Value="#232229"/>
             <Setter Property="BorderBrush" Value="#32313A"/>
@@ -13,7 +12,6 @@
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
 
-        <!-- Styl przycisków -->
         <Style x:Key="DarkButton" TargetType="Button">
             <Setter Property="Background" Value="#2A2932"/>
             <Setter Property="Foreground" Value="#F0F0F5"/>
@@ -40,14 +38,12 @@
             </Setter>
         </Style>
 
-        <!-- Styl fioletowego przycisku głównego -->
         <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource DarkButton}">
             <Setter Property="Background" Value="#7C3AED"/>
             <Setter Property="BorderBrush" Value="#8B5CF6"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
-        <!-- Styl przełącznika (ToggleSwitch) -->
         <Style x:Key="ToggleSwitch" TargetType="CheckBox">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -69,7 +65,6 @@
             </Setter>
         </Style>
 
-        <!-- Styl zakładki w menu bocznym -->
         <Style x:Key="NavButtonStyle" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#D4D4D8"/>
             <Setter Property="FontSize" Value="14"/>
