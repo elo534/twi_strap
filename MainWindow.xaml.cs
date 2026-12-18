@@ -1,8 +1,10 @@
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -22,8 +24,15 @@ namespace TwiStrap
         private string modsFolder = "";
 
         private readonly Dictionary<string, bool> preferences = new();
+        private readonly Dictionary<string, string> fastFlags = new();
 
         private TextBox? flagEditor;
+        private TextBox? flagSearchBox;
+        private TextBox? newFlagNameBox;
+        private TextBox? newFlagValueBox;
+        private StackPanel? flagsListPanel;
+        private TextBlock? flagCountText;
+        private ComboBox? flagProfileBox;
 
         private readonly Brush panelBrush = CreateBrush("#191919");
         private readonly Brush borderBrush = CreateBrush("#303030");
@@ -40,6 +49,7 @@ namespace TwiStrap
             Directory.CreateDirectory(modsFolder);
 
             LoadSettings();
+            LoadFlags();
         }
 
         private static SolidColorBrush CreateBrush(string color)
@@ -79,10 +89,10 @@ namespace TwiStrap
             var window = new Window
             {
                 Title = "TWI_STRAP Settings",
-                Width = 900,
-                Height = 650,
-                MinWidth = 750,
-                MinHeight = 500,
+                Width = 1000,
+                Height = 700,
+                MinWidth = 800,
+                MinHeight = 550,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this,
                 Background = CreateBrush("#101010"),
@@ -96,12 +106,8 @@ namespace TwiStrap
             var sidebar = new StackPanel
             {
                 Background = CreateBrush("#151515"),
-                Margin = new Thickness(0),
                 Width = 230
             };
-
-            var contentArea = new Grid();
-            contentArea.Margin = new Thickness(25);
 
             var contentStack = new StackPanel();
 
@@ -128,6 +134,7 @@ namespace TwiStrap
                 Content = contentStack
             };
 
+            var contentArea = new StackPanel { Margin = new Thickness(25) };
             contentArea.Children.Add(title);
             contentArea.Children.Add(subtitle);
             contentArea.Children.Add(scroll);
@@ -143,7 +150,6 @@ namespace TwiStrap
 
             root.Children.Add(scrollSidebar);
             root.Children.Add(contentArea);
-
             window.Content = root;
 
             void ShowPage(string page)
@@ -157,88 +163,67 @@ namespace TwiStrap
                     case "FastFlag Settings":
                         BuildFastFlagSettings(contentStack);
                         break;
-
                     case "FastFlag Editor":
                         BuildFastFlagEditor(contentStack);
                         break;
-
                     case "FastFlag Profiles":
                         BuildProfiles(contentStack);
                         break;
-
                     case "FastFlag Presets":
                         BuildPresets(contentStack);
                         break;
-
                     case "Import / Export":
                         BuildImportExport(contentStack);
                         break;
-
                     case "My Mods":
                     case "Mod Manager":
                         BuildModManager(contentStack);
                         break;
-
                     case "Preset Mods":
                         BuildPresetMods(contentStack);
                         break;
-
                     case "Community Mods":
                         BuildCommunityMods(contentStack);
                         break;
-
                     case "Mod Generator":
                         BuildModGenerator(contentStack);
                         break;
-
                     case "Mod Settings":
                         BuildModSettings(contentStack);
                         break;
-
                     case "Mod Backup":
                         BuildModBackup(contentStack);
                         break;
-
                     case "Roblox Manager":
                         BuildRobloxManager(contentStack);
                         break;
-
                     case "Roblox Settings":
                         BuildRobloxSettings(contentStack);
                         break;
-
                     case "Roblox Optimization":
                         BuildOptimization(contentStack);
                         break;
-
                     case "Graphics Settings":
                         BuildGraphicsSettings(contentStack);
                         break;
-
                     case "Installation Manager":
                         BuildInstallationManager(contentStack);
                         break;
-
                     case "Appearance":
                         BuildAppearance(contentStack);
                         break;
-
                     case "Settings":
                         BuildGeneralSettings(contentStack);
                         break;
-
                     case "About":
                         BuildAbout(contentStack);
                         break;
-
                     case "Updates":
                         BuildUpdates(contentStack);
                         break;
-
                     case "Logs":
                         BuildLogs(contentStack);
                         break;
-
                     default:
                         AddHeading(contentStack, page);
                         AddNote(contentStack, "This section is ready for development.");
@@ -262,7 +247,6 @@ namespace TwiStrap
                     var button = new Button
                     {
                         Content = page,
-                        Tag = page,
                         Height = 36,
                         Margin = new Thickness(8, 2, 8, 2),
                         Padding = new Thickness(10, 0, 5, 0),
@@ -308,7 +292,7 @@ namespace TwiStrap
                 "Updates",
                 "Logs");
 
-            ShowPage("Settings");
+            ShowPage("FastFlag Settings");
             window.ShowDialog();
         }
 
@@ -317,7 +301,7 @@ namespace TwiStrap
             return page switch
             {
                 "FastFlag Settings" => "Manage your Roblox FastFlags.",
-                "FastFlag Editor" => "Edit and manage JSON configuration.",
+                "FastFlag Editor" => "Edit and manage your FastFlags.",
                 "FastFlag Profiles" => "Manage saved configurations.",
                 "My Mods" => "Manage local mod files.",
                 "Roblox Optimization" => "Configure optimization preferences.",
@@ -391,72 +375,302 @@ namespace TwiStrap
 
         // FASTFLAGS
 
+        private void LoadFlags()
+        {
+            fastFlags.Clear();
+
+            if (!File.Exists(flagsFile))
+                return;
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(
+                    File.ReadAllText(flagsFile));
+
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                    return;
+
+                foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                {
+                    fastFlags[property.Name] =
+                        property.Value.ValueKind == JsonValueKind.String
+                            ? property.Value.GetString() ?? ""
+                            : property.Value.ToString();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not load FastFlags:\n" + ex.Message);
+            }
+        }
+
         private void BuildFastFlagSettings(Panel panel)
         {
             AddHeading(panel, "FastFlag Settings");
-            AddNote(panel, "Manage your local FastFlag configuration.");
+            AddNote(panel, "Enable or disable your FastFlag preferences.");
 
-            AddAction(panel, "Open FastFlag Editor",
+            AddToggle(panel, "Allow TWI_STRAP to manage FastFlags",
+                "ManageFastFlags", true);
+
+            AddToggle(panel, "Display FPS",
+                "DisplayFPS", false);
+
+            AddToggle(panel, "Disable telemetry preference",
+                "DisableTelemetry", false);
+
+            AddToggle(panel, "Exclusive fullscreen preference",
+                "ExclusiveFullscreen", false);
+
+            AddAction(panel, "OPEN FASTFLAG EDITOR",
                 () => ShowStandaloneSettingsPage("FastFlag Editor"));
 
-            AddAction(panel, "Open FastFlags folder",
+            AddAction(panel, "OPEN FASTFLAGS FOLDER",
                 () => OpenFolder(appFolder));
         }
 
         private void BuildFastFlagEditor(Panel panel)
         {
-            AddHeading(panel, "FastFlag JSON Editor");
+            AddHeading(panel, "FastFlag Editor");
+            AddNote(panel, "Add, edit, search, import and export Roblox FastFlags.");
 
-            string json = File.Exists(flagsFile)
-                ? File.ReadAllText(flagsFile)
-                : "{}";
+            var toolbar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
 
-            flagEditor = new TextBox
+            AddToolbarButton(toolbar, "ADD NEW", AddNewFlag);
+            AddToolbarButton(toolbar, "REMOVE SELECTED", RemoveSelectedFlags);
+            AddToolbarButton(toolbar, "DELETE ALL", DeleteFlags);
+            AddToolbarButton(toolbar, "IMPORT JSON", ImportFlags);
+            AddToolbarButton(toolbar, "EXPORT JSON", ExportFlags);
+            AddToolbarButton(toolbar, "COPY FLAGS", CopyFlags);
+            AddToolbarButton(toolbar, "SAVE", SaveFlags);
+
+            panel.Children.Add(toolbar);
+
+            flagSearchBox = new TextBox
             {
-                Text = json,
-                AcceptsReturn = true,
-                AcceptsTab = true,
-                TextWrapping = TextWrapping.NoWrap,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                FontFamily = new FontFamily("Consolas"),
-                FontSize = 13,
-                MinHeight = 300,
-                Padding = new Thickness(12),
+                Height = 36,
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 0, 10),
                 Background = CreateBrush("#181818"),
                 Foreground = Brushes.White,
-                BorderBrush = borderBrush
+                BorderBrush = borderBrush,
+                ToolTip = "Search FastFlags"
             };
 
-            panel.Children.Add(flagEditor);
+            flagSearchBox.TextChanged += (_, _) => RefreshFlagsList();
+            panel.Children.Add(flagSearchBox);
 
-            AddAction(panel, "SAVE FASTFLAGS", SaveFlags);
-            AddAction(panel, "IMPORT JSON", ImportFlags);
-            AddAction(panel, "EXPORT JSON", ExportFlags);
-            AddAction(panel, "DELETE ALL", DeleteFlags);
+            flagProfileBox = new ComboBox
+            {
+                Height = 34,
+                Margin = new Thickness(0, 0, 0, 10),
+                ItemsSource = new[] { "Default profile" },
+                SelectedIndex = 0
+            };
+            panel.Children.Add(flagProfileBox);
+
+            flagCountText = new TextBlock
+            {
+                Foreground = Brushes.Gray,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            panel.Children.Add(flagCountText);
+
+            flagsListPanel = new StackPanel();
+            panel.Children.Add(flagsListPanel);
+
+            RefreshFlagsList();
         }
 
-        private void ShowStandaloneSettingsPage(string page)
+        private void AddToolbarButton(Panel panel, string label, Action action)
+        {
+            var button = new Button
+            {
+                Content = label,
+                Height = 38,
+                Padding = new Thickness(12, 0, 12, 0),
+                Margin = new Thickness(0, 0, 7, 7),
+                Background = CreateBrush("#242424"),
+                Foreground = Brushes.White,
+                BorderBrush = borderBrush,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+
+            button.Click += (_, _) => action();
+            panel.Children.Add(button);
+        }
+
+        private void AddNewFlag()
+        {
+            var dialog = new Window
+            {
+                Title = "Add FastFlag",
+                Width = 430,
+                Height = 270,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this,
+                Background = CreateBrush("#151515"),
+                Foreground = Brushes.White
+            };
+
+            var stack = new StackPanel { Margin = new Thickness(20) };
+
+            stack.Children.Add(new TextBlock { Text = "Flag name" });
+
+            var nameBox = new TextBox
+            {
+                Margin = new Thickness(0, 6, 0, 14),
+                Padding = new Thickness(8)
+            };
+            stack.Children.Add(nameBox);
+
+            stack.Children.Add(new TextBlock { Text = "Value" });
+
+            var valueBox = new TextBox
+            {
+                Margin = new Thickness(0, 6, 0, 14),
+                Padding = new Thickness(8),
+                Text = "True"
+            };
+            stack.Children.Add(valueBox);
+
+            var addButton = new Button
+            {
+                Content = "ADD FLAG",
+                Height = 38,
+                Background = CreateBrush("#7048D8"),
+                Foreground = Brushes.White
+            };
+
+            addButton.Click += (_, _) =>
+            {
+                string name = nameBox.Text.Trim();
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    MessageBox.Show("Enter a flag name.");
+                    return;
+                }
+
+                if (fastFlags.ContainsKey(name))
+                {
+                    MessageBox.Show("This flag already exists.");
+                    return;
+                }
+
+                fastFlags[name] = valueBox.Text.Trim();
+                RefreshFlagsList();
+                dialog.Close();
+            };
+
+            stack.Children.Add(addButton);
+            dialog.Content = stack;
+            dialog.ShowDialog();
+        }
+
+        private void RefreshFlagsList()
+        {
+            if (flagsListPanel == null)
+                return;
+
+            flagsListPanel.Children.Clear();
+
+            string search = flagSearchBox?.Text.Trim() ?? "";
+
+            var entries = fastFlags
+                .Where(x =>
+                    x.Key.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    x.Value.Contains(search, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(x => x.Key)
+                .ToList();
+
+            if (flagCountText != null)
+                flagCountText.Text = $"{fastFlags.Count} flags";
+
+            foreach (var item in entries)
+            {
+                string key = item.Key;
+
+                var row = new Grid
+                {
+                    Margin = new Thickness(0, 0, 0, 7),
+                    Background = panelBrush
+                };
+
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+
+                var name = new TextBlock
+                {
+                    Text = key,
+                    Foreground = Brushes.White,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(12, 10, 5, 10)
+                };
+
+                var valueBox = new TextBox
+                {
+                    Text = item.Value,
+                    Margin = new Thickness(3),
+                    Padding = new Thickness(6),
+                    Background = CreateBrush("#111111"),
+                    Foreground = Brushes.White,
+                    BorderBrush = borderBrush,
+                    VerticalContentAlignment = VerticalAlignment.Center
+                };
+
+                valueBox.TextChanged += (_, _) =>
+                {
+                    fastFlags[key] = valueBox.Text;
+                };
+
+                var remove = new Button
+                {
+                    Content = "REMOVE",
+                    Margin = new Thickness(3),
+                    Background = CreateBrush("#332020"),
+                    Foreground = Brushes.White,
+                    BorderBrush = borderBrush
+                };
+
+                remove.Click += (_, _) =>
+                {
+                    fastFlags.Remove(key);
+                    RefreshFlagsList();
+                };
+
+                Grid.SetColumn(name, 0);
+                Grid.SetColumn(valueBox, 1);
+                Grid.SetColumn(remove, 2);
+
+                row.Children.Add(name);
+                row.Children.Add(valueBox);
+                row.Children.Add(remove);
+
+                flagsListPanel.Children.Add(row);
+            }
+        }
+
+        private void RemoveSelectedFlags()
         {
             MessageBox.Show(
-                "Open Settings and select " + page + " from the sidebar.",
-                "TWI_STRAP");
+                "Use the REMOVE button beside a flag to delete it.",
+                "FastFlag Editor");
         }
 
         private void SaveFlags()
         {
             try
             {
-                if (flagEditor == null)
-                    return;
+                File.WriteAllText(
+                    flagsFile,
+                    JsonSerializer.Serialize(
+                        fastFlags,
+                        new JsonSerializerOptions { WriteIndented = true }));
 
-                using var document = JsonDocument.Parse(flagEditor.Text);
-
-                if (document.RootElement.ValueKind != JsonValueKind.Object)
-                    throw new Exception("JSON root must be an object.");
-
-                File.WriteAllText(flagsFile, flagEditor.Text);
-                MessageBox.Show("FastFlags saved.");
+                MessageBox.Show("FastFlags saved successfully.");
             }
             catch (Exception ex)
             {
@@ -476,14 +690,24 @@ namespace TwiStrap
 
             try
             {
-                string json = File.ReadAllText(dialog.FileName);
-                using var document = JsonDocument.Parse(json);
+                using JsonDocument document = JsonDocument.Parse(
+                    File.ReadAllText(dialog.FileName));
 
                 if (document.RootElement.ValueKind != JsonValueKind.Object)
                     throw new Exception("JSON root must be an object.");
 
-                if (flagEditor != null)
-                    flagEditor.Text = json;
+                fastFlags.Clear();
+
+                foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                {
+                    fastFlags[property.Name] =
+                        property.Value.ValueKind == JsonValueKind.String
+                            ? property.Value.GetString() ?? ""
+                            : property.Value.ToString();
+                }
+
+                RefreshFlagsList();
+                MessageBox.Show("FastFlags imported. Click SAVE to store them.");
             }
             catch (Exception ex)
             {
@@ -493,17 +717,38 @@ namespace TwiStrap
 
         private void ExportFlags()
         {
-            if (flagEditor == null)
-                return;
-
             var dialog = new SaveFileDialog
             {
                 Filter = "JSON files (*.json)|*.json",
                 FileName = "FastFlags.json"
             };
 
-            if (dialog.ShowDialog() == true)
-                File.WriteAllText(dialog.FileName, flagEditor.Text);
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                File.WriteAllText(
+                    dialog.FileName,
+                    JsonSerializer.Serialize(
+                        fastFlags,
+                        new JsonSerializerOptions { WriteIndented = true }));
+
+                MessageBox.Show("FastFlags exported.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Export error");
+            }
+        }
+
+        private void CopyFlags()
+        {
+            Clipboard.SetText(JsonSerializer.Serialize(
+                fastFlags,
+                new JsonSerializerOptions { WriteIndented = true }));
+
+            MessageBox.Show("FastFlags copied.");
         }
 
         private void DeleteFlags()
@@ -515,8 +760,15 @@ namespace TwiStrap
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return;
 
-            if (flagEditor != null)
-                flagEditor.Text = "{}";
+            fastFlags.Clear();
+            RefreshFlagsList();
+        }
+
+        private void ShowStandaloneSettingsPage(string page)
+        {
+            MessageBox.Show(
+                "Open Settings and select " + page + " from the sidebar.",
+                "TWI_STRAP");
         }
 
         private void BuildProfiles(Panel panel)
@@ -525,7 +777,11 @@ namespace TwiStrap
             AddNote(panel, "Profiles are local configuration files.");
 
             AddAction(panel, "Open profiles folder", () =>
-                OpenFolder(Path.Combine(appFolder, "Profiles")));
+            {
+                string folder = Path.Combine(appFolder, "Profiles");
+                Directory.CreateDirectory(folder);
+                OpenFolder(folder);
+            });
         }
 
         private void BuildPresets(Panel panel)
@@ -537,7 +793,9 @@ namespace TwiStrap
         private void BuildImportExport(Panel panel)
         {
             AddHeading(panel, "Import / Export");
-            AddNote(panel, "Open FastFlag Editor to import or export JSON.");
+            AddNote(panel, "Import and export FastFlags as JSON files.");
+            AddAction(panel, "IMPORT JSON", ImportFlags);
+            AddAction(panel, "EXPORT JSON", ExportFlags);
         }
 
         // MODS
