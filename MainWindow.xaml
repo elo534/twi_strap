@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="twi_strap"
         Icon="twi_strap.ico"
-        Width="1050"
-        Height="550"
-        MinWidth="900"
-        MinHeight="500"
+        Width="1200"
+        Height="720"
+        MinWidth="1000"
+        MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="#252629"
         Foreground="White"
@@ -20,55 +20,41 @@
         <SolidColorBrush x:Key="Muted" Color="#A5A6AA"/>
         <SolidColorBrush x:Key="Purple" Color="#B45BD3"/>
 
-        <!-- Ostre logo wektorowe -->
-        <Style x:Key="LogoMark" TargetType="ContentControl">
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#E5E5E5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="Margin" Value="7,3"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="ContentControl">
-                        <Viewbox Stretch="Uniform">
-                            <Canvas Width="100" Height="100">
-
-                                <Polygon Points="9,5 43,14 35,46 2,36"
-                                         Fill="White"
-                                         Stroke="#111111"
-                                         StrokeThickness="1.5"/>
-
-                                <Polygon Points="57,14 91,5 98,36 65,46"
-                                         Fill="White"
-                                         Stroke="#111111"
-                                         StrokeThickness="1.5"/>
-
-                                <Polygon Points="2,64 35,54 43,86 9,95"
-                                         Fill="White"
-                                         Stroke="#111111"
-                                         StrokeThickness="1.5"/>
-
-                                <Polygon Points="65,54 98,64 91,95 57,86"
-                                         Fill="White"
-                                         Stroke="#111111"
-                                         StrokeThickness="1.5"/>
-
-                                <Rectangle Canvas.Left="39"
-                                           Canvas.Top="39"
-                                           Width="22"
-                                           Height="22"
-                                           Fill="#101010"/>
-
-                                <TextBlock Text="T"
-                                           Canvas.Left="43"
-                                           Canvas.Top="37"
-                                           FontSize="20"
-                                           FontWeight="Bold"
-                                           Foreground="White"/>
-
-                            </Canvas>
-                        </Viewbox>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="NavBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="NavBorder"
+                                        Property="Background"
+                                        Value="#343538"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="NavBorder"
+                                        Property="Background"
+                                        Value="#45404A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
-        <!-- Przyciski -->
         <Style x:Key="CardButton" TargetType="Button">
             <Setter Property="Background" Value="#303236"/>
             <Setter Property="Foreground" Value="White"/>
@@ -88,17 +74,12 @@
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
-
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Card"
                                         Property="Background"
                                         Value="#3B3E43"/>
-                                <Setter TargetName="Card"
-                                        Property="BorderBrush"
-                                        Value="#62666D"/>
                             </Trigger>
-
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Card"
                                         Property="Background"
@@ -110,224 +91,508 @@
             </Setter>
         </Style>
 
-        <Style x:Key="LinkButton" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#B45BD3"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="17"/>
-            <Setter Property="Padding" Value="0,5"/>
+        <Style x:Key="SettingCard" TargetType="Border">
+            <Setter Property="Background" Value="#303236"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <Style x:Key="SettingToggle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="SettingCombo" TargetType="ComboBox">
+            <Setter Property="Background" Value="#45474B"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#55585D"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="MinWidth" Value="180"/>
         </Style>
 
     </Window.Resources>
 
-    <Grid Background="#252629">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="225"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <!-- LEWY PASEK NAWIGACJI -->
+        <Border Grid.Column="0"
+                Background="#191A1C"
+                BorderBrush="#343538"
+                BorderThickness="0,0,1,0">
 
-        <Grid Margin="25,20,25,20">
+            <DockPanel LastChildFill="True">
 
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.05*"/>
-                <ColumnDefinition Width="1.15*"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- LEWA STRONA -->
-            <Grid Grid.Column="0"
-                  Margin="10,0,25,0"
-                  VerticalAlignment="Center">
-
-                <StackPanel>
-
+                <StackPanel DockPanel.Dock="Top" Margin="0,18,0,15">
                     <StackPanel Orientation="Horizontal"
-                                VerticalAlignment="Center">
+                                Margin="20,5,10,25">
+                        <TextBlock Text="T"
+                                   FontSize="27"
+                                   FontWeight="Bold"
+                                   Foreground="White"/>
+                        <TextBlock Text="  twi_strap"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
 
-                        <ContentControl Style="{StaticResource LogoMark}"
-                                        Width="112"
-                                        Height="112"
-                                        Margin="0,0,18,0"/>
+                    <Button Style="{StaticResource NavButton}"
+                            Click="HomeNav_Click">
+                        <TextBlock Text="⌂    Start"/>
+                    </Button>
 
-                        <StackPanel VerticalAlignment="Center">
+                    <Button Style="{StaticResource NavButton}"
+                            Click="PluginsNav_Click">
+                        <TextBlock Text="＋    Wtyczki"/>
+                    </Button>
 
-                            <TextBlock Text="twi_strap"
-                                       FontSize="30"
-                                       FontWeight="Bold"
-                                       Foreground="White"/>
+                    <Button Style="{StaticResource NavButton}"
+                            Click="DeploymentNav_Click">
+                        <TextBlock Text="◈    Wdrożenie"/>
+                    </Button>
 
-                            <TextBlock Text="Version 1.5.0"
-                                       FontSize="14"
-                                       Foreground="#B4B5B8"
-                                       Margin="0,3,0,0"/>
+                    <Button Style="{StaticResource NavButton}"
+                            Click="AppearanceNav_Click">
+                        <TextBlock Text="◉    Wygląd"/>
+                    </Button>
 
+                    <TextBlock Text="KONFIGURACJA"
+                               Foreground="#888A90"
+                               FontSize="11"
+                               Margin="20,25,0,8"/>
+
+                    <Button Style="{StaticResource NavButton}"
+                            Click="FastFlagsNav_Click">
+                        <TextBlock Text="⚙    Ustawienia FastFlag"/>
+                    </Button>
+
+                    <Button Style="{StaticResource NavButton}"
+                            Click="FastFlagEditorNav_Click">
+                        <TextBlock Text="⚑    Edytor FastFlag"/>
+                    </Button>
+
+                    <Button Style="{StaticResource NavButton}"
+                            Click="ModsNav_Click">
+                        <TextBlock Text="▣    Mody"/>
+                    </Button>
+
+                    <Button Style="{StaticResource NavButton}"
+                            Click="ExtensionsNav_Click">
+                        <TextBlock Text="⬡    Rozszerzenia"/>
+                    </Button>
+
+                    <Button Style="{StaticResource NavButton}"
+                            Click="ManagerNav_Click">
+                        <TextBlock Text="⇩    Menedżer"/>
+                    </Button>
+
+                    <Button Style="{StaticResource NavButton}"
+                            Click="SettingsNav_Click">
+                        <TextBlock Text="⚙    Ustawienia"/>
+                    </Button>
+
+                    <Expander Header="Więcej"
+                              Foreground="White"
+                              Margin="15,15,10,0"
+                              Background="Transparent">
+                        <StackPanel Margin="12,5,0,0">
+                            <Button Style="{StaticResource NavButton}"
+                                    Click="GlobalNav_Click">
+                                <TextBlock Text="Globalne"/>
+                            </Button>
+                            <Button Style="{StaticResource NavButton}"
+                                    Click="ShortcutsNav_Click">
+                                <TextBlock Text="Skróty"/>
+                            </Button>
+                            <Button Style="{StaticResource NavButton}"
+                                    Click="NewsNav_Click">
+                                <TextBlock Text="Aktualności"/>
+                            </Button>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- PRAWA CZĘŚĆ APLIKACJI -->
+        <Grid Grid.Column="1" Margin="25">
+
+            <!-- HOME -->
+            <Grid x:Name="HomePage" Visibility="Visible">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*"/>
+                    <ColumnDefinition Width="1.15*"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0"
+                      Margin="10,0,25,0"
+                      VerticalAlignment="Center">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="112"
+                                    Height="112"
+                                    Background="#111111"
+                                    CornerRadius="18"
+                                    Margin="0,0,18,0">
+                                <TextBlock Text="T"
+                                           FontSize="65"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="twi_strap"
+                                           FontSize="30"
+                                           FontWeight="Bold"/>
+                                <TextBlock Text="Version 1.5.0"
+                                           FontSize="14"
+                                           Foreground="#B4B5B8"
+                                           Margin="0,3,0,0"/>
+                            </StackPanel>
                         </StackPanel>
 
+                        <StackPanel Margin="25,45,0,0">
+                            <Button Style="{StaticResource NavButton}"
+                                    Click="About_Click">
+                                <TextBlock Text="ⓘ    About twi_strap"/>
+                            </Button>
+                            <Button Style="{StaticResource NavButton}"
+                                    Click="Discord_Click">
+                                <TextBlock Text="☏    Join our Discord server"/>
+                            </Button>
+                        </StackPanel>
                     </StackPanel>
+                </Grid>
 
-                    <StackPanel Margin="25,45,0,0">
-
-                        <Button Style="{StaticResource LinkButton}"
-                                HorizontalAlignment="Left"
-                                Click="About_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="ⓘ"
-                                           FontSize="19"
-                                           Margin="0,0,12,0"/>
-                                <TextBlock Text="About twi_strap"/>
-                            </StackPanel>
-                        </Button>
-
-                        <Button Style="{StaticResource LinkButton}"
-                                HorizontalAlignment="Left"
-                                Margin="0,17,0,0"
-                                Click="Discord_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="☏"
-                                           FontSize="19"
-                                           Margin="0,0,12,0"/>
-                                <TextBlock Text="Join our Discord server"/>
-                            </StackPanel>
-                        </Button>
-
-                    </StackPanel>
-
-                </StackPanel>
-
-            </Grid>
-
-            <!-- PRAWA STRONA -->
-            <StackPanel Grid.Column="1"
-                        VerticalAlignment="Center">
-
-                <!-- LAUNCH ROBLOX -->
-                <Button Style="{StaticResource CardButton}"
-                        Height="82"
-                        Click="LaunchRoblox_Click">
-
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="65"/>
-                            <ColumnDefinition/>
-                            <ColumnDefinition Width="30"/>
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Text="🎮"
-                                   FontSize="25"
-                                   VerticalAlignment="Center"/>
-
-                        <TextBlock Grid.Column="1"
-                                   Text="Launch Roblox"
-                                   FontSize="19"
-                                   VerticalAlignment="Center"/>
-
-                        <TextBlock Grid.Column="2"
-                                   Text="›"
-                                   FontSize="30"
-                                   VerticalAlignment="Center"
-                                   HorizontalAlignment="Center"/>
-
-                    </Grid>
-                </Button>
-
-                <!-- SETTINGS / STUDIO -->
-                <Grid Margin="0,12,0,0">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition/>
-                        <ColumnDefinition/>
-                    </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="1"
+                            VerticalAlignment="Center">
 
                     <Button Style="{StaticResource CardButton}"
                             Height="82"
-                            Margin="0,0,6,0"
-                            Click="Settings_Click">
-
-                        <StackPanel Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-
-                            <TextBlock Text="⚙"
-                                       FontSize="28"
-                                       Margin="0,0,16,0"/>
-
-                            <TextBlock Text="Settings"
-                                       FontSize="17"/>
-
-                            <TextBlock Text="›"
-                                       FontSize="25"
-                                       Margin="8,0,0,0"/>
-
-                        </StackPanel>
+                            Click="LaunchRoblox_Click">
+                        <TextBlock Text="🎮       Launch Roblox       ›"
+                                   FontSize="19"/>
                     </Button>
 
-                    <Button Grid.Column="1"
-                            Style="{StaticResource CardButton}"
-                            Height="82"
-                            Margin="6,0,0,0"
-                            Click="Studio_Click">
-
-                        <StackPanel Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-
-                            <TextBlock Text="▣"
-                                       FontSize="26"
-                                       Margin="0,0,14,0"/>
-
-                            <TextBlock Text="Studio"
-                                       FontSize="17"/>
-
-                            <TextBlock Text="›"
-                                       FontSize="25"
-                                       Margin="8,0,0,0"/>
-
-                        </StackPanel>
-                    </Button>
-
-                </Grid>
-
-                <!-- HELP -->
-                <Button Style="{StaticResource CardButton}"
-                        Height="85"
-                        Margin="0,15,0,0"
-                        Click="Help_Click">
-
-                    <Grid>
+                    <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="65"/>
                             <ColumnDefinition/>
-                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Text="▣"
-                                   FontSize="27"
-                                   VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource CardButton}"
+                                Height="82"
+                                Margin="0,0,6,0"
+                                Click="Settings_Click">
+                            <TextBlock Text="⚙   Settings   ›"
+                                       FontSize="17"/>
+                        </Button>
 
-                        <StackPanel Grid.Column="1"
-                                    VerticalAlignment="Center">
+                        <Button Grid.Column="1"
+                                Style="{StaticResource CardButton}"
+                                Height="82"
+                                Margin="6,0,0,0"
+                                Click="Studio_Click">
+                            <TextBlock Text="▣   Studio   ›"
+                                       FontSize="17"/>
+                        </Button>
+                    </Grid>
 
+                    <Button Style="{StaticResource CardButton}"
+                            Height="85"
+                            Margin="0,15,0,0"
+                            Click="Help_Click">
+                        <StackPanel>
                             <TextBlock Text="Having an issue?"
                                        FontSize="17"/>
-
                             <TextBlock Text="See the Wiki for help"
                                        FontSize="13"
                                        Foreground="#A5A6AA"
                                        Margin="0,4,0,0"/>
-
                         </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
 
-                        <TextBlock Grid.Column="2"
-                                   Text="›"
-                                   FontSize="30"
-                                   VerticalAlignment="Center"
-                                   HorizontalAlignment="Center"/>
+            <!-- USTAWIENIA FASTFLAG -->
+            <ScrollViewer x:Name="FastFlagsPage"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="Ustawienia FastFlag"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Margin="0,0,0,22"/>
 
-                    </Grid>
-                </Button>
+                    <Border Style="{StaticResource SettingCard}">
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right"
+                                      Style="{StaticResource SettingToggle}"
+                                      Content="ON"
+                                      IsChecked="True"/>
+                            <StackPanel>
+                                <TextBlock Text="Zezwól twi_strap na zarządzanie FastFlagami"
+                                           FontSize="15"/>
+                                <TextBlock Text="Pozwala aplikacji zarządzać konfiguracją FastFlag Roblox."
+                                           Foreground="#A5A6AA"
+                                           FontSize="12"
+                                           Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
 
-            </StackPanel>
+                    <Border Style="{StaticResource SettingCard}">
+                        <DockPanel>
+                            <ComboBox DockPanel.Dock="Right"
+                                      Style="{StaticResource SettingCombo}"
+                                      SelectedIndex="2">
+                                <ComboBoxItem Content="Odtwarzacz Roblox"/>
+                                <ComboBoxItem Content="Roblox Studio"/>
+                                <ComboBoxItem Content="Oba"/>
+                            </ComboBox>
+                            <StackPanel>
+                                <TextBlock Text="Stosuj Fast Flags do"
+                                           FontSize="15"/>
+                                <TextBlock Text="Wybierz, gdzie mają być stosowane FastFlag."
+                                           Foreground="#A5A6AA"
+                                           FontSize="12"
+                                           Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCard}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Content="Resetuj"
+                                    Padding="18,7"
+                                    Background="#45474B"
+                                    Foreground="White"
+                                    BorderThickness="0"/>
+                            <TextBlock Text="Zresetuj wszystko do ustawień domyślnych"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCard}">
+                        <Expander Header="Zobacz FastFlag, na które Roblox oficjalnie pozwala w konfiguracji lokalnej."
+                                  Foreground="White">
+                            <TextBlock Text="Lista obsługiwanych ustawień będzie dostępna tutaj."
+                                       Foreground="#A5A6AA"
+                                       Margin="5,12"/>
+                        </Expander>
+                    </Border>
+
+                    <TextBlock Text="Ustawienia silnika"
+                               FontSize="19"
+                               FontWeight="Bold"
+                               Margin="0,18,0,14"/>
+
+                    <Border Style="{StaticResource SettingCard}">
+                        <DockPanel>
+                            <ComboBox DockPanel.Dock="Right"
+                                      Style="{StaticResource SettingCombo}"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="Default Movement"/>
+                                <ComboBoxItem Content="Reduced Movement"/>
+                                <ComboBoxItem Content="Disabled"/>
+                            </ComboBox>
+                            <StackPanel>
+                                <TextBlock Text="Współczynnik ruchu trawy"/>
+                                <TextBlock Text="Zmienia sposób wyświetlania ruchu trawy."
+                                           Foreground="#A5A6AA"
+                                           FontSize="12"
+                                           Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCard}">
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right"
+                                      Style="{StaticResource SettingToggle}"
+                                      Content="Włącz"
+                                      VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Szczegółowość siatek"/>
+                                <TextBlock Text="Kontroluje wyświetlanie szczegółowych siatek w grze."
+                                           Foreground="#A5A6AA"
+                                           FontSize="12"
+                                           Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- EDYTOR FASTFLAG -->
+            <Grid x:Name="FastFlagEditorPage" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Edytor FastFlag"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Margin="0,0,0,20"/>
+                    <TextBlock Text="Zarządzaj własnymi wpisami FastFlag."
+                               Foreground="#A5A6AA"
+                               Margin="0,0,0,15"/>
+                    <TextBox Height="300"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             Background="#303236"
+                             Foreground="White"
+                             BorderBrush="#414449"
+                             Padding="12"
+                             FontFamily="Consolas"
+                             FontSize="14"
+                             Text="{}"/>
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Margin="0,15,0,0">
+                        <Button Content="Importuj JSON"
+                                Padding="15,9"
+                                Margin="5"
+                                Click="ImportFlags_Click"/>
+                        <Button Content="Eksportuj"
+                                Padding="15,9"
+                                Margin="5"
+                                Click="ExportFlags_Click"/>
+                        <Button Content="Zapisz"
+                                Padding="20,9"
+                                Margin="5"
+                                Background="#B45BD3"
+                                Foreground="White"
+                                Click="SaveFlags_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <!-- MODY -->
+            <Grid x:Name="ModsPage" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Mody"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Margin="0,0,0,20"/>
+                    <Border Style="{StaticResource SettingCard}">
+                        <TextBlock Text="Moje mody"
+                                   FontSize="16"/>
+                    </Border>
+                    <Border Style="{StaticResource SettingCard}">
+                        <TextBlock Text="Presety modów"
+                                   FontSize="16"/>
+                    </Border>
+                    <Border Style="{StaticResource SettingCard}">
+                        <TextBlock Text="Mody społeczności"
+                                   FontSize="16"/>
+                    </Border>
+                    <Border Style="{StaticResource SettingCard}">
+                        <TextBlock Text="Generator modów"
+                                   FontSize="16"/>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- WYGLĄD -->
+            <Grid x:Name="AppearancePage" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Wygląd"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Margin="0,0,0,20"/>
+                    <Border Style="{StaticResource SettingCard}">
+                        <DockPanel>
+                            <ComboBox DockPanel.Dock="Right"
+                                      Style="{StaticResource SettingCombo}"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="Dark"/>
+                                <ComboBoxItem Content="Black"/>
+                                <ComboBoxItem Content="Light"/>
+                            </ComboBox>
+                            <TextBlock Text="Motyw aplikacji"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingCard}">
+                        <DockPanel>
+                            <ComboBox DockPanel.Dock="Right"
+                                      Style="{StaticResource SettingCombo}"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="Polski"/>
+                                <ComboBoxItem Content="English"/>
+                                <ComboBoxItem Content="Both"/>
+                            </ComboBox>
+                            <TextBlock Text="Język aplikacji"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- POZOSTAŁE STRONY -->
+            <Grid x:Name="SettingsPage" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Ustawienia"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Margin="0,0,0,20"/>
+                    <Border Style="{StaticResource SettingCard}">
+                        <TextBlock Text="TWI_STRAP SIGMA • v1.5.0"/>
+                    </Border>
+                    <Border Style="{StaticResource SettingCard}">
+                        <TextBlock Text="Folder danych aplikacji"/>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <Grid x:Name="PluginsPage" Visibility="Collapsed">
+                <TextBlock Text="Wtyczki"
+                           FontSize="27"
+                           FontWeight="Bold"/>
+            </Grid>
+
+            <Grid x:Name="DeploymentPage" Visibility="Collapsed">
+                <TextBlock Text="Wdrożenie"
+                           FontSize="27"
+                           FontWeight="Bold"/>
+            </Grid>
+
+            <Grid x:Name="ExtensionsPage" Visibility="Collapsed">
+                <TextBlock Text="Rozszerzenia"
+                           FontSize="27"
+                           FontWeight="Bold"/>
+            </Grid>
+
+            <Grid x:Name="ManagerPage" Visibility="Collapsed">
+                <TextBlock Text="Menedżer"
+                           FontSize="27"
+                           FontWeight="Bold"/>
+            </Grid>
+
+            <Grid x:Name="GlobalPage" Visibility="Collapsed">
+                <TextBlock Text="Globalne"
+                           FontSize="27"
+                           FontWeight="Bold"/>
+            </Grid>
+
+            <Grid x:Name="ShortcutsPage" Visibility="Collapsed">
+                <TextBlock Text="Skróty"
+                           FontSize="27"
+                           FontWeight="Bold"/>
+            </Grid>
+
+            <Grid x:Name="NewsPage" Visibility="Collapsed">
+                <TextBlock Text="Aktualności"
+                           FontSize="27"
+                           FontWeight="Bold"/>
+            </Grid>
 
         </Grid>
-
     </Grid>
-
 </Window>
