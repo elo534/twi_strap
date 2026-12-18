@@ -2,24 +2,16 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
-
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>twi_strap.ico</ApplicationIcon>
     <AssemblyName>twi_strap</AssemblyName>
     <RootNamespace>TwiStrap</RootNamespace>
-
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
-    <PublishSingleFile>true</PublishSingleFile>
-
-    <ApplicationIcon>twi_strap.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
-    <ApplicationDefinition Include="App.xaml" />
     <Resource Include="twi_strap.ico" />
   </ItemGroup>
 
